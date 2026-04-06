@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JJMT02 · 工程经济（下）</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  background: linear-gradient(135deg, #f6ad55, #ed8936);
+  min-height: 100vh;
+  color: #2d3748;
+}
+.container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px 16px;
+}
+.top-bar {
+  background: rgba(255,255,255,0.95);
+  border-radius: 16px;
+  padding: 20px 24px;
+  margin-bottom: 16px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+  backdrop-filter: blur(10px);
+}
+.top-bar h1 {
+  font-size: 18px;
+  color: #4a5568;
+  margin-bottom: 14px;
+  font-weight: 600;
+}
+.stats-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.progress-info { flex: 1; min-width: 200px; }
+.progress-text { font-size: 14px; color: #718096; margin-bottom: 6px; }
+.progress-text span { font-weight: 700; color: #5a67d8; }
+.progress-bar-bg {
+  width: 100%; height: 8px; background: #e2e8f0;
+  border-radius: 4px; overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f6ad55, #ed8936);
+  border-radius: 4px; transition: width 0.5s ease; width: 0%;
+}
+.score-box {
+  display: flex; align-items: center; gap: 6px;
+  background: linear-gradient(135deg, #f6ad55, #ed8936);
+  color: white; padding: 8px 18px; border-radius: 10px;
+  font-size: 16px; font-weight: 700; white-space: nowrap;
+}
+.score-box .label { font-weight: 400; font-size: 13px; opacity: 0.9; }
+.jump-select {
+  padding: 8px 12px; border: 2px solid #e2e8f0; border-radius: 10px;
+  font-size: 14px; color: #4a5568; background: #f7fafc;
+  cursor: pointer; outline: none; transition: border-color 0.2s;
+}
+.jump-select:focus { border-color: #667eea; }
+.question-card {
+  background: rgba(255,255,255,0.97); border-radius: 16px;
+  padding: 28px 28px 24px; box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+  transition: all 0.3s ease;
+}
+.q-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.q-badge {
+  display: inline-block; padding: 3px 12px; border-radius: 6px;
+  font-size: 12px; font-weight: 600; color: white;
+}
+.q-badge.single { background: linear-gradient(135deg, #48bb78, #38a169); }
+.q-badge.multi { background: linear-gradient(135deg, #4299e1, #3182ce); }
+.q-score { font-size: 12px; color: #a0aec0; }
+.q-number { font-size: 15px; font-weight: 700; color: #4a5568; margin-bottom: 14px; }
+.q-text { font-size: 16px; line-height: 1.75; color: #2d3748; margin-bottom: 20px; }
+.options { display: flex; flex-direction: column; gap: 10px; }
+.option {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 14px 16px; border: 2px solid #e2e8f0; border-radius: 12px;
+  cursor: pointer; transition: all 0.2s ease; user-select: none;
+}
+.option:hover { border-color: #a3bffa; background: #f7faff; }
+.option.selected { border-color: #5a67d8; background: #ebf4ff; }
+.option.correct { border-color: #48bb78; background: #f0fff4; }
+.option.wrong { border-color: #fc8181; background: #fff5f5; }
+.option.reveal-correct { border-color: #48bb78; background: #f0fff4; }
+.option.disabled { pointer-events: none; }
+.opt-label {
+  flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; border: 2px solid #cbd5e0;
+  color: #718096; transition: all 0.2s;
+}
+.option.selected .opt-label { background: #5a67d8; color: white; border-color: #5a67d8; }
+.option.correct .opt-label { background: #48bb78; color: white; border-color: #48bb78; }
+.option.wrong .opt-label { background: #fc8181; color: white; border-color: #fc8181; }
+.option.reveal-correct .opt-label { background: #48bb78; color: white; border-color: #48bb78; }
+.opt-text { font-size: 15px; line-height: 1.6; padding-top: 2px; color: #4a5568; }
+.opt-icon {
+  flex-shrink: 0; width: 22px; height: 22px; border-radius: 4px;
+  display: none; align-items: center; justify-content: center;
+  font-size: 14px; color: white; margin-left: auto;
+}
+.option.correct .opt-icon { display: flex; background: #48bb78; }
+.option.wrong .opt-icon { display: flex; background: #fc8181; }
+.explanation {
+  margin-top: 20px; padding: 18px 20px; border-radius: 12px;
+  background: #f7fafc; border-left: 4px solid #5a67d8;
+  display: none; animation: fadeIn 0.3s ease;
+}
+.explanation.show { display: block; }
+.explanation .exp-title { font-size: 14px; font-weight: 700; color: #5a67d8; margin-bottom: 8px; }
+.explanation .exp-answer { font-size: 15px; color: #2d3748; margin-bottom: 6px; }
+.explanation .exp-answer span { font-weight: 700; }
+.explanation .exp-score { font-size: 14px; color: #718096; }
+.explanation .exp-knowledge {
+  font-size: 14px; color: #553c9a; margin-top: 10px; line-height: 1.7;
+  padding: 10px 14px; background: #faf5ff; border-radius: 8px; border-left: 3px solid #9f7aea;
+}
+.explanation .exp-knowledge .kp-title { font-weight: 700; color: #6b46c1; }
+.explanation .exp-memory {
+  font-size: 14px; color: #975a16; margin-top: 10px; line-height: 1.7;
+  padding: 10px 14px; background: #fffff0; border-radius: 8px; border-left: 3px solid #ecc94b;
+}
+.explanation .exp-memory .mm-title { font-weight: 700; color: #975a16; }
+.explanation .exp-explanation {
+  font-size: 14px; color: #2c5282; margin-top: 10px; line-height: 1.7;
+  padding: 10px 14px; background: #ebf8ff; border-radius: 8px; border-left: 3px solid #4299e1;
+}
+.explanation .exp-explanation .ee-title { font-weight: 700; color: #2b6cb0; }
+.btn-area { display: flex; gap: 12px; margin-top: 24px; justify-content: flex-end; }
+.btn {
+  padding: 12px 32px; border: none; border-radius: 12px;
+  font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+}
+.btn-primary {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white; box-shadow: 0 4px 14px rgba(102, 126, 234, 0.4);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn-secondary { background: #fff; color: #e53e3e; border: 2px solid #fed7d7; }
+.btn-secondary:hover { background: #fff5f5; border-color: #fc8181; }
+.btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+.finish-card {
+  background: rgba(255,255,255,0.97); border-radius: 16px;
+  padding: 48px 32px; box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+  text-align: center; display: none;
+}
+.finish-card.show { display: block; }
+.finish-card .trophy { font-size: 64px; margin-bottom: 16px; }
+.finish-card h2 { font-size: 24px; color: #2d3748; margin-bottom: 8px; }
+.finish-card .final-score { font-size: 48px; font-weight: 800; color: #5a67d8; margin: 16px 0; }
+.finish-card .final-detail { font-size: 14px; color: #718096; margin-bottom: 24px; line-height: 1.8; }
+.finish-card .btn { margin: 0 auto; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.modal-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+  z-index: 100; align-items: center; justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: white; border-radius: 16px; padding: 32px;
+  width: 90%; max-width: 460px; box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  animation: fadeIn 0.25s ease;
+}
+.modal h3 { font-size: 18px; color: #2d3748; margin-bottom: 16px; }
+.modal textarea {
+  width: 100%; height: 120px; border: 2px solid #e2e8f0; border-radius: 10px;
+  padding: 12px; font-size: 14px; resize: vertical; outline: none; font-family: inherit;
+}
+.modal textarea:focus { border-color: #667eea; }
+.modal-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+.modal-btns .btn { padding: 10px 24px; font-size: 14px; }
+.review-modal {
+  background: white; border-radius: 16px; padding: 0;
+  width: 92%; max-width: 600px; max-height: 80vh;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  animation: fadeIn 0.25s ease; display: flex; flex-direction: column; overflow: hidden;
+}
+.review-modal .review-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 24px; border-bottom: 1px solid #e2e8f0; flex-shrink: 0;
+}
+.review-modal .review-header h3 { margin-bottom: 0; font-size: 18px; color: #e53e3e; }
+.review-modal .review-close {
+  width: 32px; height: 32px; border: none; background: #f7fafc;
+  border-radius: 50%; font-size: 18px; cursor: pointer; color: #718096;
+  display: flex; align-items: center; justify-content: center;
+}
+.review-modal .review-close:hover { background: #edf2f7; }
+.review-modal .review-list { padding: 16px 24px 24px; overflow-y: auto; flex: 1; }
+.review-item {
+  background: #fff5f5; border: 1px solid #fed7d7; border-radius: 12px;
+  padding: 16px; margin-bottom: 12px;
+}
+.review-item:last-child { margin-bottom: 0; }
+.review-item .ri-q { font-size: 14px; font-weight: 600; color: #2d3748; margin-bottom: 8px; line-height: 1.6; }
+.review-item .ri-row { font-size: 13px; margin-bottom: 4px; line-height: 1.5; }
+.review-item .ri-user { color: #e53e3e; }
+.review-item .ri-correct { color: #38a169; }
+.review-item .ri-kp {
+  font-size: 12px; color: #718096; margin-top: 8px; padding-top: 8px;
+  border-top: 1px dashed #fed7d7; line-height: 1.6;
+}
+.review-empty { text-align: center; padding: 40px 20px; color: #38a169; font-size: 18px; }
+.fb-item {
+  background: #fffff0; border: 1px solid #fefcbf; border-radius: 12px;
+  padding: 16px; margin-bottom: 12px;
+}
+.fb-item:last-child { margin-bottom: 0; }
+.fb-item .fb-q { font-size: 14px; font-weight: 600; color: #2d3748; margin-bottom: 8px; line-height: 1.6; }
+.fb-item .fb-content {
+  font-size: 13px; color: #c05621; background: rgba(237, 137, 54, 0.08);
+  padding: 10px 14px; border-radius: 8px; line-height: 1.6;
+}
+
+
+.pw-overlay{position:fixed;inset:0;background:linear-gradient(135deg,#667eea,#764ba2);z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;}
+.pw-box{background:#fff;border-radius:20px;padding:40px 48px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.3);max-width:360px;width:90%;}
+.pw-box h2{font-size:22px;color:#4a5568;margin-bottom:8px;}
+.pw-box p{font-size:14px;color:#a0aec0;margin-bottom:24px;}
+.pw-box input{width:100%;padding:14px 20px;border:2px solid #e2e8f0;border-radius:12px;font-size:20px;text-align:center;letter-spacing:8px;outline:none;transition:border-color 0.2s;}
+.pw-box input:focus{border-color:#667eea;}
+.pw-box button{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin-top:16px;transition:transform 0.2s;}
+.pw-box button:hover{transform:translateY(-1px);}
+.pw-err{color:#e53e3e;font-size:13px;margin-top:12px;min-height:20px;}
+</style>
+</head>
+
+<body>
+<div class="pw-overlay" id="pwOverlay">
+  <div class="pw-box">
+    <h2>🔒 请输入访问密码</h2>
+    <p>建设工程经济 · 交互题库</p>
+    <input type="password" id="pwInput" maxlength="4" placeholder="····" autocomplete="off">
+    <button onclick="tryPw()">进 入</button>
+    <div class="pw-err" id="pwErr"></div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="top-bar">
+    <h1>📚 第4-5讲 · 工程经济（下）</h1>
+    <div class="stats-row">
+      <div class="progress-info">
+        <div class="progress-text">做题进度：<span id="currentNum">1</span> / <span id="totalNum">0</span></div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBar"></div></div>
+      </div>
+      <div class="score-box"><span class="label">得分</span><span id="scoreDisplay">0</span></div>
+      <select class="jump-select" id="jumpSelect" title="跳转到指定题目"></select>
+    </div>
+  </div>
+
+  <div class="question-card" id="questionCard">
+    <div class="q-header">
+      <span class="q-badge" id="qBadge">单选题</span>
+      <span class="q-score" id="qScoreText"></span>
+    </div>
+    <div class="q-number" id="qNumber"></div>
+    <div class="q-text" id="qText"></div>
+    <div class="options" id="optionsContainer"></div>
+    <div class="explanation" id="explanation">
+      <div class="exp-title">📝 解析</div>
+      <div class="exp-answer" id="expAnswer"></div>
+      <div class="exp-knowledge" id="expKnowledge"></div>
+      <div class="exp-memory" id="expMemory"></div>
+      <div class="exp-explanation" id="expExplanation"></div>
+    </div>
+    <div class="btn-area">
+      <button class="btn btn-secondary" id="feedbackBtn" style="display:none" onclick="openFeedback()">⚠️ 题目/答案反馈</button>
+      <button class="btn btn-primary" id="confirmBtn" onclick="confirmAnswer()">确定</button>
+    </div>
+  </div>
+
+  <div class="finish-card" id="finishCard">
+    <div class="trophy">🎉</div>
+    <h2>练习完成！</h2>
+    <div class="final-score" id="finalScore">0</div>
+    <div class="final-detail" id="finalDetail"></div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn btn-secondary" id="reviewBtn" onclick="openReview()" style="margin:0">❌ 查看错题</button>
+      <button class="btn btn-secondary" id="feedbackSummaryBtn" onclick="openFeedbackSummary()" style="margin:0;display:none">⚠️ 反馈汇总</button>
+      <button class="btn btn-primary" onclick="resetQuiz()" style="margin:0">🔄 重新做题</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="feedbackModal">
+  <div class="modal">
+    <h3>⚠️ 题目/答案反馈</h3>
+    <p style="font-size:14px;color:#718096;margin-bottom:12px;">请描述您认为有误的题目或答案，我们会尽快核实修正。</p>
+    <textarea id="feedbackText" placeholder="请输入您发现的问题..."></textarea>
+    <div class="modal-btns">
+      <button class="btn btn-secondary" onclick="closeFeedback()">取消</button>
+      <button class="btn btn-primary" onclick="submitFeedback()">提交</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="reviewModal">
+  <div class="review-modal">
+    <div class="review-header">
+      <h3>❌ 错题汇总</h3>
+      <button class="review-close" onclick="closeReview()">✕</button>
+    </div>
+    <div class="review-list" id="reviewList"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="feedbackSummaryModal">
+  <div class="review-modal">
+    <div class="review-header">
+      <h3>⚠️ 反馈汇总</h3>
+      <button class="review-close" onclick="closeFeedbackSummary()">✕</button>
+    </div>
+    <div class="review-list" id="feedbackSummaryList"></div>
+  </div>
+</div>
+
+<script>
+
+function tryPw(){var i=document.getElementById('pwInput');if(i.value==='1111'){document.getElementById('pwOverlay').style.display='none';}else{document.getElementById('pwErr').textContent='密码错误，请重试';i.value='';i.focus();}}
+document.getElementById('pwInput').addEventListener('keydown',function(e){if(e.key==='Enter')tryPw();});
+document.getElementById('pwInput').focus();
+
+const questions = [
+  {
+    type: 'single',
+    question: '设备第I类无形磨损造成的后果是（ ）。',
+    options: ["导致设备自身技术特性和功能发生改变", "导致原有设备相对贬值", "导致设备生产精度达不到新标准要求", "导致设备在修理之前不能正常工作"],
+    answer: [1],
+    page: 'p.39-40',
+    knowledge: '设备第 5 年末净残值 45000 元，作为现金流入;\nPCs 二 450000 十 36000X (P/A, 10%, 5) -25%X81000X (P/A, 10%, 5)-\n25%X36000X (P/A, 10%, 5) -45000X (P/F, 10%, 5)\n= 450000 + 36000x3.7908-25%X81000X3.7908-25%X36000X3.7908一\n45000 X 0.620\n=',
+    memory: '要点：设备第 5 年末净残值 45000 元，作为现金流入;',
+    explanation: '由于科学技术进步的影响，设备制造工艺不断改进，劳动生产效率不断提高，使生产同样 结构或性能的设备所需的社会必要劳动时间相应减少，设备制造成本和价格不断降低，致使原设备相对 贬值。这类磨损称为第I类无形磨损。此类无形磨损的后果只是现有设备原始价值部分贬值，设备本身的 技术特性和功能（即使用价值）并未发生变化，故不会影响现有设备的使用。'
+  },
+  {
+    type: 'multi',
+    question: '下列关于设备磨损的补偿方式，说法正确的是（ ）。',
+    options: ["大修理是对设备有形磨损的局部补偿", "由于科学技术进步的无形磨损可通过现代化改装进行局部补偿", "不可消除的有形磨损可通过大修理进行局部补偿", "设备制造工艺不断改进，同类设备再生价值降低，致使原设备贬值，可通过现代化改装进行局部 补偿", "设备有形磨损和无形磨损的完全补偿是更新"],
+    answer: [0, 1, 4],
+    page: 'p.39-40',
+    knowledge: '4.1.1 设备磨损的类型\n1 有形磨损(又称物质磨损)\n设备在使用过程中受外力作用或自然环境影响而导致的变形或损坏称为设备的有\n形磨损或物质磨损。 设备有形磨损可以分为第 I 类有形磨损和第E类有形磨损。\n1)第 I 类有形磨损\n设备在使用过程中，因受到外力作用导致实体产生的磨损、变形或损坏，称为第\nI 类有形磨损。 这类磨损的程度与设备使用强度和使用时间长短有关，也是引起设备有\n形磨损的主要原因。 通常表现为以下情况:①设备零部件的原始尺寸或形状发生变化;\n②设备零部件的精度降低;③设备零部件损坏。\n第 I 类有形磨损可以使设备零部件精度降低，劳动生产率下降。当此类磨损达到\n一定程度时，整个设备的功能就会下降，导致设备故障频发，产品废品率提高，设备运\n行费增加，甚至难以维持正常工作，进而失去使用价值。\n2) 第E类有形磨损\n设备在闲置过程中，因受自然力作用而导致的实体磨损，如金属性零部件生锈、\n腐蚀、橡胶件老化等，称为第 E类有形磨损。 此类磨损与设备闲置的时间长短和所处环\n境有关，与设备生产过程中的使用程度无关。 因此，设备闲置或者封存不使用同样会产\n生有形磨损，设备闲置时间过长会丧失精度和工作能力，进而失去使用价值。\n上述两类有形磨损都会造成设备的性能、精度和生产效率等降低，使设备的运行\n费用和维修费用增加，导致设备使用价值降低或者丧失。\n2. 无形磨损(又称精神磨损、经济磨损)\n设备无形磨损是指由于科学技术进步，相同结构设备的再生产价值下降或出现性\n能更完善、生产效率更高的新设备，使原有设备发生的贬值。 元形磨损不改变设备实体\n形态，仅表现为设备价值的贬值，无形磨损按形成原因分为第 I 类元形磨损和第 E类无\n\n40 第才篇工程经济\n形磨损。\n1)第 I 类无形磨损\n受科学技术进步的影响，设备制造工艺不断改进和劳动生产效率不断提高，使生\n产同样结构或性能的设备所需...',
+    memory: '要点：1 有形磨损(又称物质磨损) | 多选题，逐一验证各选项。',
+    explanation: 'C选项错误，“不可消除”的有形磨损是无法通过修理进行补偿的。D选项错误，设备制造 工艺不断改进，同类设备再生价值降低，属于第一种无形磨损，第一种无形磨损没有补偿方式，故ABE四 个选项的表述均正确。'
+  },
+  {
+    type: 'multi',
+    question: '关于设备磨损的补偿方案，下列说法正确的是（ ）。',
+    options: ["对于陈旧落后的设备，应当用较先进的设备尽早替代", "对于个别技术经济指标落后的设备，应不断地加以改造和现代化改装", "最好的方案是有形磨损期与无形磨损期相互接近", "大多数设备通过修理可使有形磨损期很长，无形磨损期也较长", "第二种无形磨损愈大，表示社会技术进步愈快"],
+    answer: [0, 1, 2, 4],
+    page: 'p.39-40',
+    knowledge: '4.1.1 设备磨损的类型\n1 有形磨损(又称物质磨损)\n设备在使用过程中受外力作用或自然环境影响而导致的变形或损坏称为设备的有\n形磨损或物质磨损。 设备有形磨损可以分为第 I 类有形磨损和第E类有形磨损。\n1)第 I 类有形磨损\n设备在使用过程中，因受到外力作用导致实体产生的磨损、变形或损坏，称为第\nI 类有形磨损。 这类磨损的程度与设备使用强度和使用时间长短有关，也是引起设备有\n形磨损的主要原因。 通常表现为以下情况:①设备零部件的原始尺寸或形状发生变化;\n②设备零部件的精度降低;③设备零部件损坏。\n第 I 类有形磨损可以使设备零部件精度降低，劳动生产率下降。当此类磨损达到\n一定程度时，整个设备的功能就会下降，导致设备故障频发，产品废品率提高，设备运\n行费增加，甚至难以维持正常工作，进而失去使用价值。\n2) 第E类有形磨损\n设备在闲置过程中，因受自然力作用而导致的实体磨损，如金属性零部件生锈、\n腐蚀、橡胶件老化等，称为第 E类有形磨损。 此类磨损与设备闲置的时间长短和所处环\n境有关，与设备生产过程中的使用程度无关。 因此，设备闲置或者封存不使用同样会产\n生有形磨损，设备闲置时间过长会丧失精度和工作能力，进而失去使用价值。\n上述两类有形磨损都会造成设备的性能、精度和生产效率等降低，使设备的运行\n费用和维修费用增加，导致设备使用价值降低或者丧失。\n2. 无形磨损(又称精神磨损、经济磨损)\n设备无形磨损是指由于科学技术进步，相同结构设备的再生产价值下降或出现性\n能更完善、生产效率更高的新设备，使原有设备发生的贬值。 元形磨损不改变设备实体\n形态，仅表现为设备价值的贬值，无形磨损按形成原因分为第 I 类元形磨损和第 E类无\n\n40 第才篇工程经济\n形磨损。\n1)第 I 类无形磨损\n受科学技术进步的影响，设备制造工艺不断改进和劳动生产效率不断提高，使生\n产同样结构或性能的设备所需...',
+    memory: '要点：1 有形磨损(又称物质磨损) | 多选题，逐一验证各选项。',
+    explanation: 'D选项错误，大多数的设备，通常通过修理可以使有形磨损期达到20～30年甚至更长，但无 形磨损期却比较短。选项ABCE正确。'
+  },
+  {
+    type: 'multi',
+    question: '某企业2005年年初，以3万元的价格购买了一台新设备，使用7年后发生故障不能正常使用，且市 场上出现了技术更先进、性能更加完善的同类设备，但原设备经修理后又继续使用，至2015年末不能继 续修复使用而报废，则该设备的自然寿命为（ ）年。',
+    options: ["7", "10", "12Kimmy好帅", "11"],
+    answer: [3, 3, 0],
+    page: 'p.38-51',
+    knowledge: '某一年，旧设备的年成本高于新型设备的年平均使用成本，则在该年年初或上一年年末\n更新现有设备。\n2) 有限研究期的设备重新分析\n如果研究期是有限的，基于设备经济寿命期内的年值比较一般来说是不适用的。\n解决有限研究期问题的方法是对所有方案建立合理的共同研究期，然后根据研究期内的\n总使用成本做出合理的选择。\n4.4\n设备租赁方案经济分析\n4.4.1\n设备租赁方式\n通常情况下，企业使用的设备是通过自有资金或借入资金购置或研制，但如果企\n业资金紧张且筹措困难，或者有的设备价格昂贵，专业化程度高，结构复杂，难以研\n制，可以考虑通过租赁方式获得设备。 设备租赁就是租用他人的设备进行使用，即设备\n使用者(承租人)按照合同约定在一定期限内向设备拥有者(出租人)支付一定费用而\n取得设备使用权的经济活动，它是设备投资的一种方式。设备租赁的方式主要有两种:\n经营租赁和融资租赁。\n1. 经营租赁\n经营租赁是指在一定期限内，承租人支付租金而拥有设备使用权的行为。租赁时，\n出租人除向承租人提供租赁设备外，还要承担设备的维修保养，承租人不需要获得该设\n备的所有权，只是支付相应的租金来取得该设备的使用权。经营租赁的任何一方都可以\n随时以一定方式在通知对方的规定时间内取消或终止租赁。该类租赁具有可撤销性、短\n期性、租金高等特点，适用于技术进步快、用途较广泛、使用具有季节性的设备。经营\n租赁设备的租赁费计入企业成本， 可以减少企业所得税纳税基数。\n2. 融资租赁\n融资租赁是指双方明确租赁的期限和付费义务，出租人按照要求提供规定的设备，\n然后以租金形式回收设备的全部资金，出租人对设备的维修保养等不承担责任。融资租\n赁是以融通资金和对设备的长期使用为前提，租赁期相当于设备的寿命期，适用于大型\n设备、专有技术设备等。\n关于融资租赁的详细内容见本书"11.2.2 长期筹资的方式和特点"。\n4.4.2\n设备租赁优缺点\n由...',
+    memory: '多选题，逐一验证各选项。',
+    explanation: '在设备更新分析中，涉及自然寿命、技术寿命和经济寿命。其中，自然寿命是指，从购买 使用到报废（无法继续使用）为止的时间，即从2005年年初到2015年年末，中间持续的时间是11年。所 以本题选择D。'
+  },
+  {
+    type: 'single',
+    question: '某设备在不同使用年限（1至7年）时的平均年度资产消耗成本和平均年度运行成本如下表所示， 则该设备在静态模式下的经济寿命为（ ）年。',
+    options: ["3", "4", "5Kimmy好帅", "6 使使用用年年限限（（年年）） 11 22 33 44 55 66 77 平均年度资产消耗成本 140 110 90 75 65 60 58 （万元） 平均年度运行成本（万元） 15 20 30 40 55 70 85"],
+    answer: [1],
+    page: 'p.42-44',
+    knowledge: '4.1.1 设备磨损的类型\n1 有形磨损(又称物质磨损)\n设备在使用过程中受外力作用或自然环境影响而导致的变形或损坏称为设备的有\n形磨损或物质磨损。 设备有形磨损可以分为第 I 类有形磨损和第E类有形磨损。\n1)第 I 类有形磨损\n设备在使用过程中，因受到外力作用导致实体产生的磨损、变形或损坏，称为第\nI 类有形磨损。 这类磨损的程度与设备使用强度和使用时间长短有关，也是引起设备有\n形磨损的主要原因。 通常表现为以下情况:①设备零部件的原始尺寸或形状发生变化;\n②设备零部件的精度降低;③设备零部件损坏。\n第 I 类有形磨损可以使设备零部件精度降低，劳动生产率下降。当此类磨损达到\n一定程度时，整个设备的功能就会下降，导致设备故障频发，产品废品率提高，设备运\n行费增加，甚至难以维持正常工作，进而失去使用价值。\n2) 第E类有形磨损\n设备在闲置过程中，因受自然力作用而导致的实体磨损，如金属性零部件生锈、\n腐蚀、橡胶件老化等，称为第 E类有形磨损。 此类磨损与设备闲置的时间长短和所处环\n境有关，与设备生产过程中的使用程度无关。 因此，设备闲置或者封存不使用同样会产\n生有形磨损，设备闲置时间过长会丧失精度和工作能力，进而失去使用价值。\n上述两类有形磨损都会造成设备的性能、精度和生产效率等降低，使设备的运行\n费用和维修费用增加，导致设备使用价值降低或者丧失。\n2. 无形磨损(又称精神磨损、经济磨损)\n设备无形磨损是指由于科学技术进步，相同结构设备的再生产价值下降或出现性\n能更完善、生产效率更高的新设备，使原有设备发生的贬值。 元形磨损不改变设备实体\n形态，仅表现为设备价值的贬值，无形磨损按形成原因分为第 I 类元形磨损和第 E类无\n\n40 第才篇工程经济\n形磨损。\n1)第 I 类无形磨损\n受科学技术进步的影响，设备制造工艺不断改进和劳动生产效率不断提高，使生\n产同样结构或性能的设备所需...',
+    memory: '要点：1 有形磨损(又称物质磨损)',
+    explanation: '静态模式下，不考虑资金的时间价值，则年平均使用成本=min（平均年资产消耗成本+平均 年度运行成本）=115万元，即4年为该设备的经济寿命。所以本题选择B。'
+  },
+  {
+    type: 'single',
+    question: '某设备原始价值为800元，不论使用多久，其残值均为零，而其使用费第一年为200元，以后每年 增加100元，若不计利息，则该设备的经济寿命是（ ）年。',
+    options: ["2", "3", "4", "5"],
+    answer: [2],
+    page: 'p.42-44',
+    knowledge: '会随着时间的推移而增加。 资金时间价值的大小就是不同时点价值相等的资金之间的数\n量差额， 可以用绝对数表示， 也可以用相对数表示。 存(贷)款利息、债券利息、投资\n净收益等都是资金时间价值的具体形式， 它们遵循相同的计算原理和规则。\n1.1\n利息的计算',
+    memory: '要点：会随着时间的推移而增加。 资金时间价值的大小就是不同时点价值相等的资金之间的数',
+    explanation: ''
+  },
+  {
+    type: 'multi',
+    question: '关于确定设备经济寿命的说法，正确的有（ ）。',
+    options: ["使设备在自然寿命期内一次性投资最小", "使设备的经济寿命与自然寿命、技术寿命尽可能保持一致", "使设备在经济寿命期平均每年净收益达到最大", "使设备在经济寿命期年平均使用成本最小", "使设备在可用寿命期内总收入达到最大"],
+    answer: [2, 3],
+    page: 'p.42-44',
+    knowledge: '4.1.1 设备磨损的类型\n1 有形磨损(又称物质磨损)\n设备在使用过程中受外力作用或自然环境影响而导致的变形或损坏称为设备的有\n形磨损或物质磨损。 设备有形磨损可以分为第 I 类有形磨损和第E类有形磨损。\n1)第 I 类有形磨损\n设备在使用过程中，因受到外力作用导致实体产生的磨损、变形或损坏，称为第\nI 类有形磨损。 这类磨损的程度与设备使用强度和使用时间长短有关，也是引起设备有\n形磨损的主要原因。 通常表现为以下情况:①设备零部件的原始尺寸或形状发生变化;\n②设备零部件的精度降低;③设备零部件损坏。\n第 I 类有形磨损可以使设备零部件精度降低，劳动生产率下降。当此类磨损达到\n一定程度时，整个设备的功能就会下降，导致设备故障频发，产品废品率提高，设备运\n行费增加，甚至难以维持正常工作，进而失去使用价值。\n2) 第E类有形磨损\n设备在闲置过程中，因受自然力作用而导致的实体磨损，如金属性零部件生锈、\n腐蚀、橡胶件老化等，称为第 E类有形磨损。 此类磨损与设备闲置的时间长短和所处环\n境有关，与设备生产过程中的使用程度无关。 因此，设备闲置或者封存不使用同样会产\n生有形磨损，设备闲置时间过长会丧失精度和工作能力，进而失去使用价值。\n上述两类有形磨损都会造成设备的性能、精度和生产效率等降低，使设备的运行\n费用和维修费用增加，导致设备使用价值降低或者丧失。\n2. 无形磨损(又称精神磨损、经济磨损)\n设备无形磨损是指由于科学技术进步，相同结构设备的再生产价值下降或出现性\n能更完善、生产效率更高的新设备，使原有设备发生的贬值。 元形磨损不改变设备实体\n形态，仅表现为设备价值的贬值，无形磨损按形成原因分为第 I 类元形磨损和第 E类无\n\n40 第才篇工程经济\n形磨损。\n1)第 I 类无形磨损\n受科学技术进步的影响，设备制造工艺不断改进和劳动生产效率不断提高，使生\n产同样结构或性能的设备所需...',
+    memory: '要点：1 有形磨损(又称物质磨损) | 多选题，逐一验证各选项。',
+    explanation: '确定设备经济寿命期的原则是：使设备在经济寿命内平均每年净收益达到最大；使设备在 经济寿命内一次投资和各种经营费用总和达到最小。故本题选CD。'
+  },
+  {
+    type: 'single',
+    question: '关于设备技术寿命的说法，正确的是（ ）。',
+    options: ["设备的技术寿命一般短于自然寿命", "完全未使用的设备技术寿命不可能等于零", "科学技术进步越快，设备的技术寿命越长", "设备的技术寿命主要由其有形磨损决定"],
+    answer: [0],
+    page: 'p.38-51',
+    knowledge: '4.2.1 设备寿命的类型\n设备的寿命在满足不同需要情况下有不同的内涵和意义。根据设备磨损的方式不\n同，将设备寿命划分成以下几种类型:\n1. 设备的自然寿命\n设备的自然寿命，是指设备从全新状态下开始使用，直到因实体磨损严重而不能\n继续使用、报废为止所经历的全部时间，主要是由设备的有形磨损决定。\n做好设备维修和保养可延长设备的自然寿命，但不能从根本上避免设备的有形磨\n损，任何设备磨损到一定程度时，都必须进行更新。因为随着设备使用时间的延长，设\n备不断老化，维修所支出的费用逐渐增加，从而出现经济上不合理的使用阶段，因此，\n设备的自然寿命不能成为设备更新的主要决策依据。\n2. 设备的技术寿命\n由于科学技术迅速发展，一方面，对产品质量和精度的要求越来越高;另一方面，\n也不断涌现出技术上更先进、性能更完善的设备，原有设备虽还能继续使用，但已不能\n保证产品的精度、质量和技术要求而被淘汰。因此，设备的技术寿命就是指设备从投入\n使用到因技术落后而被淘汰所持续的时间。技术寿命主要由设备的无形磨损决定，一般\n比自然寿命要短，而且科学技术进步越快，技术寿命越短。\n3. 设备的经济寿命\n经济寿命是指设备从全新状态投入使用开始，到继续使用在经济上不合理而被更\n新所经历的时间，即设备从投入使用开始，到年平均使用成本最低对应的年限。经济寿\n\n42 第1 篇工程经济\n命是从经济角度衡量设备最合理的使用年限，由有形磨损和无形磨损共同决定。\n经济寿命是由设备维护费用的提高和使用价值的降低决定。 设备使用年限越长，\n所分摊的设备年平均资产消耗成本越少。 但随着设备使用年限的增加，其年运行成本也\n会增加:一方面需要更多的维修费维持原有功能;另一方面设备的生产效率下降使操作\n成本及原材料、能源耗费也会增加。 因此，年平均资产消耗成本的降低会被年平均运行\n成本的增加所抵消。\n4. 设备寿命期限的影响因素\n影响设备寿命...',
+    memory: '要点：设备的寿命在满足不同需要情况下有不同的内涵和意义。根据设备磨损的方式不',
+    explanation: '技术寿命主要是由设备的无形磨损所决定的，它一般比自然寿命要短，而且科学技术进步 越快，技术寿命越短。故A正确。B错，完全未使用的设备技术寿命仍可能等于零。C错，科学技术进步越 快，设备的技术寿命越短。D错，设备的技术寿命主要由无形磨损决定。'
+  },
+  {
+    type: 'single',
+    question: '某企业有一台原值30万元的设备，预计使用年限10 年，净残值3万元，年折旧2.7万元，已计折旧 6年。现在以10万元价格售出，该设备的沉没成本（ ）万元。',
+    options: ["0.8", "3.0", "13.8", "3.8"],
+    answer: [3],
+    page: 'p.41-42',
+    knowledge: '资产消耗成本，指将设备的实际价值扣除设备不用时预计净残值之后平均分摊到使用各\n年，它随着设备使用年限的延长而逐渐减少;二是设备的年平均运行成本，是将设备各\n年运行成本总和再平均，它随着设备使用年限的延长而逐渐增加。 设备的年平均使用\n成本曲线的最低点对应的使用年限为设备的经济寿命。 如图 4.2-1 所示，在第 No年时，\n设备年平均使用成本达到最低值，则称设备从开始使用到其年平均使用成本最小(或年\n盈利最高)的使用年限N。为设备的经济寿命。\n年 年平均使用成本\n费\n用 年平均运行成本\nl\nA\nt\ni 年平均资产消耗成本\nl\nO 的t 使用年限\n-\n图 4.2T-1 设备年费用及经济寿命',
+    memory: '重点：资产消耗成本，指将设备的实际价值扣除设备不用时预计净残值之后平均分摊到使用各',
+    explanation: '沉没成本=（旧设备原值-历年折旧费）-当前市场价值=（30-2.7×6）-10=3.8万元。'
+  },
+  {
+    type: 'single',
+    question: '企业的设备更新既是一个经济问题，又是一个重要的决策问题。在作设备更新方案比较时，对原 设备价值的考虑是按（ ）。',
+    options: ["设备原值", "资产净值", "市场实际价值", "低于市场价值"],
+    answer: [2],
+    page: 'p.44-45',
+    knowledge: '4.3.1 设备更新策略\n设备更新策略应在全面了解现有设备的性能、磨损程度、服务年限、技术进步等\n\n第4章设备更新分析\n情况后，根据具体情况，有重点、有区别地对待。\n凡修复比较合理的，不要过早更新;可以修中有改进，通过改装能使设备满足生\n产技术要求的，可不急于更新;更新个别关键零部件后性能可达到要求的，不必更换整\n台设备;更换单机后性能满足要求的，不必更换整条生产线。\n通常优先考虑设备更新策略的条件是:\n( 1 )设备损耗严重，大修后性能、精度仍不能满足规定工艺要求的;\n( 2 )设备损耗虽在允许范围之内，但技术已经陈旧落后，能耗高、对环境污染严\n重、技术经济效果不好的;\n( 3 )设备役龄长，大修虽然能恢复精度，但经济效果比更新方案差的。\n4.3.2\n设备更新方案的比选原则\n1. 设备更新分析只考虑现在和未来发生的现金流量\n在设备更新分析中，只有现在和未来的现金流量才应纳入考虑范畴。 需要更新的\n旧设备任何未回收的价值严格讲都是过去决策的结果，即当初购买设备的决策以及折旧\n方法和折旧年限决策的结果。 因此，可以用沉没成本来区分设备的账面价值和市场价\n值。 设备的账面价值与市场价值之间的差额称为沉没成本。\n沉没成本=旧设备账面价值一当前市场价值\n或 沉没成本=(旧设备原值一历年折旧费) 当前市场价值\n假设某建筑企业 6 年前购买了一台价值为 100000元的设备，预计使用寿命 10 年，\n=\n预计净残值为0，年折旧费为 10000元，现有账面价值为40000元( 100000一10000X6\n40000 元)。 这台设备现在若在市场上出售，其交易价格为 35000 元，因此，账面价值\n与市场价值的差额 5000元 (40000-35000 )为待更新设备的沉没成本，即未收回的旧\n设备的投资损失。\n2. 设备更新分析应站在咨询者 ( 第三方)的视角分析问题\n设备更新分析首先要...',
+    memory: '要点：设备更新策略应在全面了解现有设备的性能、磨损程度、服务年限、技术进步等',
+    explanation: '在进行设备更新方案比选时，原设备的价值应按目前实际价值计算，而不考虑其沉没成 本。'
+  },
+  {
+    type: 'multi',
+    question: '采用附加率法估算租赁设备租金时，影响每期租金的因素有（ ）。',
+    options: ["租赁设备的价格", "租赁期数", "与租赁期数相对应的利率", "出租方的股权结构", "承租方的资金来源"],
+    answer: [0, 1, 2],
+    page: 'p.45-47',
+    knowledge: '4.4.4 设备租赁费用\n1. 租赁保证金\n为了确认租赁合同并保证其执行，承租人必须先交纳租赁保证金。 当租赁合同结\n束时，租赁保证金将退还给承租人或在支付最后一期租金时加以抵消。 保证金一般按合\n同金额的一定比例计算，或是某一基期数的金额(如一个月的租金额)。\n2. 担保费\n出租人一般要求承租人请担保人对该租赁交易进行担保，当承租人由于财务危机\n无法支付租金时，由担保人代为支付租金。 一般情况下，承租人需要付给担保人一定金\n额的担保费。\n3. 租金\n租金是签订租赁合同的一项重要内容，直接关系到出租人与承租人双方的经济利\n益。 出租人要从取得的租金中得到出租资产的补偿和收益，即要收回租赁资产的购进原\n价、贷款利息、营业费用和一定的利润。 承租人则要比照租金核算成本。 影响租金的因\n素很多，如设备的价格、融资的利息及费用、各种税金、租赁保证金、运费、租赁利\n差、各种费用的支付时间，以及租金采用的计算公式等。\n租金的计算主要有附加率法和年金法。\n1)附加率法\n附加率法是在租赁资产的设备货价或概算成本上再加上一个特定的比率来计算租\n金。每期租金R 表达式为:\n+\n(1 NXi)\nR=PX +PXr (4.4-1 )\nN\n式中 P一→租赁资产的价格;\nN一一租赁期数，取决于租赁资产预计使用寿命，租赁期可按月、季、半年、\n年计;\ni一-与租赁期数相对应的利率;\nr一一附加率。\n【例 4.4一l】租赁公司拟出租给某施工企业一台设备，设备的价格为 48 万元，租期\n为 5 年，每年年末支付租金，利率为 8%，附加率为 3%，问该施工企业每年承担租金\n为多少?\n解 R = 48X (1 十 5X8%) + 48X3% = 14.88万元\n2) 年金法\n年金法是将一项租赁资产价值按动态等额分摊到未来各租赁期间内的租金计算方\n法。年金法计算有期末支付和期初支付租金之分。\n(1)期末支付方式是在...',
+    memory: '要点：为了确认租赁合同并保证其执行，承租人必须先交纳租赁保证金。 当租赁合同结 | 多选题，逐一验证各选项。',
+    explanation: '附加率法算租金=P/N＋P×i＋P×r=租赁资产的价格/租赁期数＋价格×利率＋价格×附加 率，因而影响每期租金的是ABC选项，与DE选项无关。'
+  },
+  {
+    type: 'single',
+    question: '某施工企业以经营租赁方式租入一台设备，租赁保证费2万元，担保费5万元，年租金10万元，预 计租赁设备年运行成本10万元，其中原材料消耗2万元，则设备第一年的租赁费是（ ）。',
+    options: ["19", "17", "20", "27"],
+    answer: [1],
+    page: 'p.45-47',
+    knowledge: '4.4.3 影响设备租赁与购置的主要因素\n1. 设备租赁或购置都需要考虑的影响因素\n影响设备选择的因素较多，其中设备租赁或购置都需要考虑的影响因素主要包括:\n( 1 )设备的寿命周期及经济寿命、技术寿命。\n( 2 )企业需要占有设备的时间长短。\n( 3 )设备的技术性能和生产效率、安全性及对工程质量(产品质量)的保证程度。\n( 4 )设备的成套性、灵活性、 耐用性、环保性和维修的难易程度。\n( 5 )设备的资金预算计划、 融资方式，融资资金时借款利息或利率高低。\n2. 设备租赁需考虑的影响因素\n对于设备租赁， 除考虑前述 "1."中的因素外，还应考虑如下影响因素:\n( 1 )租赁期长短及租赁期满后资产的处理方式。\n( 2 )设备租金额(总租金额和每租赁期租金额)及租金的支付方式(租赁期起算日、\n支付日期、支付币种和支付方法等)。\n(3)企业经营费用减少与折旧费和利息减少的关系、租赁的节税优惠。\n( 4 )预付资金(定金)、租赁保证金和租赁担保费用。\n( 5 )维修方式，即是由企业自行维修，还是由租赁机构提供维修服务。\n( 6 )租赁机构的信用度、经济实力 、 与承租人的配合情况。\n3. 设备购置需考虑的影晌因素\n对于设备购置，除考虑前述 "1" 中的因素外，还应考虑如下影响因素:\n( 1 )设备的购置价格、设备价款的支付方式、支付币种和支付利率等。',
+    memory: '重点：1. 设备租赁或购置都需要考虑的影响因素',
+    explanation: '租赁费用主要包括：租赁保证金、租金，担保费；租赁保证费2万元+担保费5万元＋年租金 10万元=17万元。'
+  },
+  {
+    type: 'single',
+    question: '关于设备融资租赁的说法，正确的是（ ）。',
+    options: ["租赁期的设备租金总额低于直接购置设备的费用", "租赁容易导致承租人资产负债状况恶化", "租赁期间承租人可以将租用设备用于抵押贷款", "设备融资租赁的租期通常比较长"],
+    answer: [3],
+    page: 'p.45-47',
+    knowledge: '1.1.1 利息与利率\n1. 利息的含义\n在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所\n获资金数额的部分，称为利息，是债务人按照约定的利率、计息周期和付息方式支付给\n债权人的报酬，不包括因建立债权债务关系而由债务人支付的评估费、保险费等费用，\n也不包括债权人为实现债权而产生的诉讼费、保全费、执行费等费用。 债务人最初从债\n权人所获资金数额为本金。 用公式表示为:\nI=F-P ( 1.1-1)\n式中 I一一利息;\nF一一债务人支付给债权人的资金总额，即还本付息总额;\nP一一债务人最初从债权人所获资金数额，即本金。\n资金债权债务关系中，本金、利息及资金流动关系如图1.1-1 所示。\n\n2 第1 篇 工 程经济\n2. 利息的本质\n表象上看，利息是债务人偿还资金或兑付债券时支付的资金总额超过其借款或发\n行债券所获资金的数额。 从本质上看，利息是对资金供给方(债权人)放弃一定时期资\n金使用权的补偿，即对资金供给方(债权人)丧失该时期利用资金消费、生产或投资\n权利的补偿，是资金供给者的报酬(收益)，同时也是资金需求者使用资金的代价(成\n本)。 在债权债务关系中，资金需求者不仅要支付利息，到期还需要偿还本金，因此，\n利息最终只能来源于资金发挥运营职能而产生的增值。\n本金P 本金P\n本金P\n本金P+利息I\n3. 利息对经济活动的影响\n利息在市场经济运行中会影响有关主体的行为。\n(1)影响企业行为\n利息作为资金使用成本，本质来源于企业创造的利润，因此企业必须合理利用资\n金，减少资金占用，提高资金周转效率;同时，利息水平与企业生产经营利润水平比\n较，会直接影响企业资金筹措决策。\n( 2 )影响居民资产选择行为\n居民拥有的资金，可用于消费、储蓄或投资，利息收入的高低，是居民资金使用\n方式决策的重要依据，从而影响其资产使用行为。\n( 3 )影响政府行为\n由于利息对企业和居...',
+    memory: '要点：在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所',
+    explanation: '租赁期的设备租金总额一般高于直接购置设备的费用，故A错；租赁可以保持资金流动，不 会导致承租人资产负债状况恶化，故B错；租赁期间承租人对租用设备无所有权，故不能用于抵押贷款， 故C错。'
+  },
+  {
+    type: 'multi',
+    question: '根据现行会计准则和税法，关于融资租赁的说法，正确的有（ ）。',
+    options: ["租赁期满时，租赁资产的所有权可以转移给承租人", "租赁期占资产可使用年限的大部分，通常等于或大于可使用年限的75%", "融资租赁在税法上被认定为分期付款购买", "承租人有购买租赁资产的选择权，所订立的购买价格远低于行使选择权时租赁资产的公允价值", "承租人产生的租赁费可作为当期费用扣除"],
+    answer: [0, 1, 2, 3],
+    page: 'p.45-47',
+    knowledge: '4.1.1 设备磨损的类型\n1 有形磨损(又称物质磨损)\n设备在使用过程中受外力作用或自然环境影响而导致的变形或损坏称为设备的有\n形磨损或物质磨损。 设备有形磨损可以分为第 I 类有形磨损和第E类有形磨损。\n1)第 I 类有形磨损\n设备在使用过程中，因受到外力作用导致实体产生的磨损、变形或损坏，称为第\nI 类有形磨损。 这类磨损的程度与设备使用强度和使用时间长短有关，也是引起设备有\n形磨损的主要原因。 通常表现为以下情况:①设备零部件的原始尺寸或形状发生变化;\n②设备零部件的精度降低;③设备零部件损坏。\n第 I 类有形磨损可以使设备零部件精度降低，劳动生产率下降。当此类磨损达到\n一定程度时，整个设备的功能就会下降，导致设备故障频发，产品废品率提高，设备运\n行费增加，甚至难以维持正常工作，进而失去使用价值。\n2) 第E类有形磨损\n设备在闲置过程中，因受自然力作用而导致的实体磨损，如金属性零部件生锈、\n腐蚀、橡胶件老化等，称为第 E类有形磨损。 此类磨损与设备闲置的时间长短和所处环\n境有关，与设备生产过程中的使用程度无关。 因此，设备闲置或者封存不使用同样会产\n生有形磨损，设备闲置时间过长会丧失精度和工作能力，进而失去使用价值。\n上述两类有形磨损都会造成设备的性能、精度和生产效率等降低，使设备的运行\n费用和维修费用增加，导致设备使用价值降低或者丧失。\n2. 无形磨损(又称精神磨损、经济磨损)\n设备无形磨损是指由于科学技术进步，相同结构设备的再生产价值下降或出现性\n能更完善、生产效率更高的新设备，使原有设备发生的贬值。 元形磨损不改变设备实体\n形态，仅表现为设备价值的贬值，无形磨损按形成原因分为第 I 类元形磨损和第 E类无\n\n40 第才篇工程经济\n形磨损。\n1)第 I 类无形磨损\n受科学技术进步的影响，设备制造工艺不断改进和劳动生产效率不断提高，使生\n产同样结构或性能的设备所需...',
+    memory: '要点：1 有形磨损(又称物质磨损) | 多选题，逐一验证各选项。',
+    explanation: '融资租赁：（1）在租赁期届满时，租赁资产的所有权转移给承租人；（2）承租人有购买 租赁资产的选择权，所订立的购买价格远低于行使选择权时租赁资产的公允价值，因而在租赁开始日就 可以合理确定承租人将会行使这种选择权；（3）租赁期占租赁资产可使用年限的大部分（通常解释为等 于或大于75%）；（4）按照我国税法的规定，融资租赁的租赁费不能作为费用扣除，只能作为取得成本 构成租入固定资产的计税基础。也就是税法上所有融资租赁被认为分期付款购买。'
+  },
+  {
+    type: 'single',
+    question: '企业拟向租赁公司承租一台施工机械，机械价格为100万元，租期4年，每年年末支付租金，折现 率为8%，附加率为3%，按照附加率法计算，该企业每年应支付的租金为（ ）万元。',
+    options: ["36", "32", "33", "44"],
+    answer: [0],
+    page: 'p.45-47',
+    knowledge: '为 5 年，每年年末支付租金，利率为 8%，附加率为 3%，问该施工企业每年承担租金\n为多少?\n解 R = 48X (1 十 5X8%) + 48X3% = 14.88万元\n2) 年金法\n年金法是将一项租赁资产价值按动态等额分摊到未来各租赁期间内的租金计算方\n法。年金法计算有期末支付和期初支付租金之分。\n(1)期末支付方式是在每期期末等额支付租金。 其支付方式的现金流量如图 1.3-3\n所示。\n\n50 第1 篇 工 程经济\n若每期期末租金为 A， 租赁资产价格为 P， 租赁期数为 n (取决于租赁资产预计使\n用寿命，可以按月 、 季、半年、 年计算)， 与租赁期数相对应的利率为 i。 则期末等额\n支付租金A 的计算是等额支付系列现值式( l.3-9 )的逆运算。\n( 2 )期初支付方式是在每期期初等额支付租金， 期初支付要比期末支付提前一期\n支付租金，期初支付租金现金流量如图 4.4-1 所示。\nA\n。 2 3 4 n一l n\nP\n图 4.4-1 期初支付租金现金流量示意图\n+\niX ( 1 i) "-1\n每期租金A 的表达式为 A =PX ( 4.4-2 )\n(l+i)"- l\n式中 A 一一每期期初支付的租金额。\n【例 4.4-2】利率为 10%，其余数据与【例 4.4-1】相同，试分别按每年年末、每年\n年初支付方式计算施工企业应承担的租金。\n+\n10% X ( 1 10%)5\n解:若按年末支付方式 A = 48X + ‘ = 12.66万元\n( 1 10% )\'- 1\n+\n若按年初支付方式 A = 48X + ζ = 11.51 万元\n(1 10%)5-1\n4.4.5\n设备租赁与购置方案的比较\n设备租赁的经济分析是对设备租赁方案和设备购置方案进行经济比较与选择，也\n是从第三方视角进行的互斥方案比较优选。 如果设备带来的收入相同，则只需要比较租\n赁费用和购置费用。 当设...',
+    memory: '重点：为 5 年，每年年末支付租金，利率为 8%，附加率为 3%，问该施工企业每年承担租金',
+    explanation: '年租金R＝100/4＋100×8%＋100×3%＝36（万元）。'
+  },
+  {
+    type: 'single',
+    question: '运用价值工程优化某项目设计方案时，工程的含义是（ ）。',
+    options: ["为提高设计方案价值进行的活动", "为评价该设计方案工程有可行性进行的活动", "为估计该设计方案工程概算价值的活动", "为降低设计方案寿命周期成本的活动"],
+    answer: [0],
+    page: 'p.52-53',
+    knowledge: '5.2.1 价值工程的一般工作程序\n价值工程的一般工作程序见表 5.2-1。\n表 5.2斗 价值工程的一般工作程序\n阶段 步骤 工作说明\nT 对象选择 根据客观需要，选择价值工程的对象并明确目标、限制条件和分析范围\n准备阶段 2.组成价值工程工作组 确定价值工程项目活动的参与者，组成具有内部分工和职责划分的团队\n3 制订工作计划 工作组应制订具体的工作计划\n4 收集整理信息资料 由工作组负责收集整理与对象有关的信息资料\n通过分析信息资料，简明正确地表述各对象的功能，明确功能特性要\n分析阶段 5 功能分析\n求，并绘制功能系统图\n6 功能评价 确定功能的目标成本\n7 方案创新 针对应改进的具体目标提出新方案\n创新阶段\n8 方案评价 评价所提出的各种方案并从中选择最佳方案',
+    memory: '要点：价值工程的一般工作程序见表 5.2-1。',
+    explanation: '价值工程中的“工程”是指为提高对象价值所进行的一系列活动，包括选取价值高的备选 对象、提高对象价值（针对价值较低的备选对象）以及两者的综合应用（选取价值较高的对象并进一步 优化提高其价值）。开展价值工程也称价值工程活动。'
+  },
+  {
+    type: 'single',
+    question: '价值工程中“价值”的含义是（ ）。',
+    options: ["产品功能与其全部费用的比值", "产品的交换价值", "产品全寿命时间价值", "产品的使用价值"],
+    answer: [0],
+    page: 'p.52-53',
+    knowledge: '( 3 )价值工程中的"工程"是指为提高对象价值所进行的一系列活动，包括选取\n价值高的备选对象付诸实施、提高对象价值(针对价值较低的备选对象)以及两者的综\n合应用(选取价值较高的对象并进一步优化提高其价值)。 开展价值工程也称价值工程\n活动。\n2. 提高价值的途径\n价值工程中"价值"的概念可指导寻找提高价值的途径。\n(1)双向型一一功能提高费用降低。 即在提高对象功能的同时，又降低对象费用。\n( 2 )改进型一一功能提高，费用不变。 即在对象费用不变的条件下，通过提高对\n象资源利用的成果或效用，达到提高对象功能和价值的目的。\n( 3 )节约型一一功能不变，费用降低。 即在保持对象功能不变的前提下，通过降\n低费用，达到提高价值的目的。\n( 4 )投资型一一功能较大提高，费用较少提高。 即通过适当增加投入，较大幅度\n提高对象的整体功能，从而提高对象的价值。\n( 5 )牺牲型一一功能略有下降 费用大幅度降低。 即通过适当"牺牲"对象功能\n实现费用大幅度降低，从而提高对象价值。\n可',
+    memory: '要点：( 3 )价值工程中的"工程"是指为提高对象价值所进行的一系列活动，包括选取',
+    explanation: '价值工程中所述的“价值”也是一个相对的概念，是指作为某种产品（或作业）所具有的 功能与获得该功能的全部费用的比值。它不是对象的使用价值，也不是对象的交换价值，而是对象的比 较价值，是作为评价事物有效程度的一种尺度。故选项A正确。'
+  },
+  {
+    type: 'multi',
+    question: '下列有关价值工程特点的说法，正确的是（ ）。',
+    options: ["价值工程的核心是对产品进行功能分析", "价值工程分析产品是在分析它的结构、材质基础上，再去分析它的功能", "价值工程追求最低的成本水平", "价值工程要求将功能定量化，即将功能转化为能够与成本直接相比的量化价值", "价值工程是以集体智慧开展的有计划、有组织、有领导的管理活动"],
+    answer: [0, 3, 4],
+    page: 'p.52-53',
+    knowledge: '组，确定项目负责人，以集体智慧开展有计划、有组织、有领导的管理活动。\n5.2\n价值工程实施步骤',
+    memory: '要点：组，确定项目负责人，以集体智慧开展有计划、有组织、有领导的管理活动。 | 多选题，逐一验证各选项。',
+    explanation: 'B选项错误，价值工程分析产品，首先不是分析它的结构，而是分析它的功能，是在分析功 能的基础之上，再去研究结构、材质等问题以保证用户所需功能的同时降低成本，实现价值提高的目 的。C选项，价值工程将产品价值、功能和成本作为一个整体同时来考虑，故并不单独追求最低的成本水 平。'
+  },
+  {
+    type: 'single',
+    question: '对于建设工程，利用价值工程原理提高技术经济效果最佳的阶段是（ ）。',
+    options: ["生产与销售阶段", "规划与设计阶段", "使用与报废阶段", "生产与使用阶段"],
+    answer: [1],
+    page: 'p.52-53',
+    knowledge: '5.2.1 价值工程的一般工作程序\n价值工程的一般工作程序见表 5.2-1。\n表 5.2斗 价值工程的一般工作程序\n阶段 步骤 工作说明\nT 对象选择 根据客观需要，选择价值工程的对象并明确目标、限制条件和分析范围\n准备阶段 2.组成价值工程工作组 确定价值工程项目活动的参与者，组成具有内部分工和职责划分的团队\n3 制订工作计划 工作组应制订具体的工作计划\n4 收集整理信息资料 由工作组负责收集整理与对象有关的信息资料\n通过分析信息资料，简明正确地表述各对象的功能，明确功能特性要\n分析阶段 5 功能分析\n求，并绘制功能系统图\n6 功能评价 确定功能的目标成本\n7 方案创新 针对应改进的具体目标提出新方案\n创新阶段\n8 方案评价 评价所提出的各种方案并从中选择最佳方案',
+    memory: '要点：价值工程的一般工作程序见表 5.2-1。',
+    explanation: '利用价值工程原理提高技术经济效果最佳的阶段是规划和设计阶段。'
+  },
+  {
+    type: 'single',
+    question: '人防工程设计时，在考虑战时能发挥其隐蔽功能的基础上平时利用为地下停车场。这种提高产品 价值的途径是（ ）。',
+    options: ["改进型", "双向型", "节约型", "牺牲型"],
+    answer: [0],
+    page: 'p.53-54',
+    knowledge: '( 2 )改进型一一功能提高，费用不变。 即在对象费用不变的条件下，通过提高对\n象资源利用的成果或效用，达到提高对象功能和价值的目的。\n( 3 )节约型一一功能不变，费用降低。 即在保持对象功能不变的前提下，通过降\n低费用，达到提高价值的目的。\n( 4 )投资型一一功能较大提高，费用较少提高。 即通过适当增加投入，较大幅度\n提高对象的整体功能，从而提高对象的价值。\n( 5 )牺牲型一一功能略有下降 费用大幅度降低。 即通过适当"牺牲"对象功能\n实现费用大幅度降低，从而提高对象价值。\n可',
+    memory: '要点：( 2 )改进型一一功能提高，费用不变。 即在对象费用不变的条件下，通过提高对',
+    explanation: '在产品成本不变的条件下，通过改进设计，提高产品的功能，属于改进型。所以本题选择 A。'
+  },
+  {
+    type: 'single',
+    question: '进行价值工程分析时，计算功能评价值最常用的方法是（ ）。',
+    options: ["功能重要性系数评价法", "功能现实成本法", "功能现实满意度评价法", "价值系数法"],
+    answer: [0],
+    page: 'p.52-53',
+    knowledge: '5.2.1 价值工程的一般工作程序\n价值工程的一般工作程序见表 5.2-1。\n表 5.2斗 价值工程的一般工作程序\n阶段 步骤 工作说明\nT 对象选择 根据客观需要，选择价值工程的对象并明确目标、限制条件和分析范围\n准备阶段 2.组成价值工程工作组 确定价值工程项目活动的参与者，组成具有内部分工和职责划分的团队\n3 制订工作计划 工作组应制订具体的工作计划\n4 收集整理信息资料 由工作组负责收集整理与对象有关的信息资料\n通过分析信息资料，简明正确地表述各对象的功能，明确功能特性要\n分析阶段 5 功能分析\n求，并绘制功能系统图\n6 功能评价 确定功能的目标成本\n7 方案创新 针对应改进的具体目标提出新方案\n创新阶段\n8 方案评价 评价所提出的各种方案并从中选择最佳方案',
+    memory: '要点：价值工程的一般工作程序见表 5.2-1。',
+    explanation: '对象的功能评价值F（目标成本），是指可靠地实现用户要求功能的最低成本，可以根据图 纸和定额，也可根据国内外先进水平或根据市场竞争的价格等来确定。它可以理解为是企业有把握，或'
+  },
+  {
+    type: 'single',
+    question: '关于价值工程中功能的价值系数的说法，不正确的是（ ）。',
+    options: ["价值系数V＜1时，应作为重点改进的区域，越低的越应优先改进", "功能评价的思路和方法也可以运用于方案的比较和选择，应选择价值系数较大的方案为最优方案", "V=1时，功能和成本匹配理想的情况，这种情形一般无须改进", "V＞1时，可能存量过剩功能"],
+    answer: [3],
+    page: 'p.52-53',
+    knowledge: '5.2.1 价值工程的一般工作程序\n价值工程的一般工作程序见表 5.2-1。\n表 5.2斗 价值工程的一般工作程序\n阶段 步骤 工作说明\nT 对象选择 根据客观需要，选择价值工程的对象并明确目标、限制条件和分析范围\n准备阶段 2.组成价值工程工作组 确定价值工程项目活动的参与者，组成具有内部分工和职责划分的团队\n3 制订工作计划 工作组应制订具体的工作计划\n4 收集整理信息资料 由工作组负责收集整理与对象有关的信息资料\n通过分析信息资料，简明正确地表述各对象的功能，明确功能特性要\n分析阶段 5 功能分析\n求，并绘制功能系统图\n6 功能评价 确定功能的目标成本\n7 方案创新 针对应改进的具体目标提出新方案\n创新阶段\n8 方案评价 评价所提出的各种方案并从中选择最佳方案',
+    memory: '选D，注意："V＞1时，可能存量过剩功能" | 要点：价值工程的一般工作程序见表 5.2-1。',
+    explanation: '如果价值指数V<1, 表明功能目前成本大于功能评价值(初始目标成本)。 一种可能是存量 过剩功能；另一种可能是功能虽无过剩，但实现功能的条件 或方法不佳，以致功能目前成本大于实现所 需功能水平的理想成本。对于价值指数V<1的情形，企业应作为重点改进的区域，越低的越应优先改进， 通过方案创新，寻找可能的替代方案，加以改进。'
+  },
+  {
+    type: 'single',
+    question: '现有四个施工方案可供选择，其功能评分和寿命周期成本相关数据见下表，则根据价值工程原理 应选择的最佳方案是（ ）。',
+    options: ["乙", "甲", "丙", "丁 方案 甲甲 乙乙 丙丙 丁丁 功能评分 9 8 7 6 寿命周期成本（万元） 100 80 90 70"],
+    answer: [0],
+    page: 'p.52-53',
+    knowledge: '用(成本)和保证功能发挥作用的费用(成本) ，即寿命周期成本。\n( 3 )价值工程中的"工程"是指为提高对象价值所进行的一系列活动，包括选取\n价值高的备选对象付诸实施、提高对象价值(针对价值较低的备选对象)以及两者的综\n合应用(选取价值较高的对象并进一步优化提高其价值)。 开展价值工程也称价值工程\n活动。\n2. 提高价值的途径\n价值工程中"价值"的概念可指导寻找提高价值的途径。\n(1)双向型一一功能提高费用降低。 即在提高对象功能的同时，又降低对象费用。\n( 2 )改进型一一功能提高，费用不变。 即在对象费用不变的条件下，通过提高对\n象资源利用的成果或效用，达到提高对象功能和价值的目的。\n( 3 )节约型一一功能不变，费用降低。 即在保持对象功能不变的前提下，通过降\n低费用，达到提高价值的目的。\n( 4 )投资型一一功能较大提高，费用较少提高。 即通过适当增加投入，较大幅度\n提高对象的整体功能，从而提高对象的价值。\n( 5 )牺牲型一一功能略有下降 费用大幅度降低。 即通过适当"牺牲"对象功能\n实现费用大幅度降低，从而提高对象价值。\n可',
+    memory: '要点：用(成本)和保证功能发挥作用的费用(成本) ，即寿命周期成本。',
+    explanation: '先求出甲、乙、丙、丁四个方案的功能系数：9+8+7+6=30，F甲=9/30=0.3、F乙=0.27、F丙 =7/30=0.23、F丁=0.2；继续求出甲、乙、丙、丁四个方案的成本系数：100+80+90+70=340，C甲 =100/340=0.29、C乙=80/340=0.24、C丙=90/340=0.26、C丁=70/340=0.21； 继续求得价值系数：V甲=0.3/0.29=1.03、V乙=0.27/0.24=1.125、V丙=0.23/0.26=0.88、V丁 =0.2/0.21=0.95；注：根据价值工程要求应选择乙方案，新教材要求价值系数最高的方案为最优方案。 本题选择A。'
+  }
+];
+
+
+let currentIndex = 0;
+let score = 0;
+let revealed = false;
+let userAnswers = new Array(questions.length).fill(null);
+let feedbackList = [];
+const optLabels = 'ABCDEFGHIJ'.split('');
+
+function init() {
+  const jumpSel = document.getElementById('jumpSelect');
+  questions.forEach((_, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = `第 ${i + 1} 题`;
+    jumpSel.appendChild(opt);
+  });
+  jumpSel.addEventListener('change', () => { currentIndex = parseInt(jumpSel.value); renderQuestion(); });
+  document.getElementById('totalNum').textContent = questions.length;
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[currentIndex];
+  const card = document.getElementById('questionCard');
+  const finish = document.getElementById('finishCard');
+  card.style.display = '';
+  finish.classList.remove('show');
+
+  document.getElementById('qBadge').textContent = q.type === 'single' ? '单选题' : '多选题';
+  document.getElementById('qBadge').className = 'q-badge ' + (q.type === 'single' ? 'single' : 'multi');
+  document.getElementById('qNumber').textContent = `第 ${currentIndex + 1} 题（共 ${questions.length} 题）`;
+  document.getElementById('qText').textContent = q.question;
+  document.getElementById('qScoreText').textContent = q.type === 'single' ? '1分' : '2分';
+  document.getElementById('currentNum').textContent = currentIndex + 1;
+  document.getElementById('progressBar').style.width = ((currentIndex + 1) / questions.length * 100) + '%';
+  document.getElementById('jumpSelect').value = currentIndex;
+
+  const container = document.getElementById('optionsContainer');
+  container.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const div = document.createElement('div');
+    div.className = 'option';
+    div.innerHTML = `<div class="opt-label">${optLabels[i]}</div><div class="opt-text">${opt}</div><div class="opt-icon"></div>`;
+    div.addEventListener('click', () => toggleOption(i, div));
+    container.appendChild(div);
+  });
+
+  const exp = document.getElementById('explanation');
+  exp.classList.remove('show');
+  document.getElementById('confirmBtn').style.display = '';
+  document.getElementById('feedbackBtn').style.display = 'none';
+
+  if (userAnswers[currentIndex] !== null) {
+    revealed = true;
+    showResult(false);
+  } else {
+    revealed = false;
+    document.getElementById('confirmBtn').disabled = false;
+  }
+}
+
+function toggleOption(index, div) {
+  if (revealed) return;
+  const q = questions[currentIndex];
+  if (q.type === 'single') {
+    document.querySelectorAll('.option').forEach(el => el.classList.remove('selected'));
+    div.classList.add('selected');
+    userAnswers[currentIndex] = [index];
+  } else {
+    div.classList.toggle('selected');
+    const selected = [];
+    document.querySelectorAll('.option').forEach((el, i) => { if (el.classList.contains('selected')) selected.push(i); });
+    userAnswers[currentIndex] = selected.length > 0 ? selected : null;
+  }
+  document.getElementById('confirmBtn').disabled = !userAnswers[currentIndex] || userAnswers[currentIndex].length === 0;
+}
+
+function confirmAnswer() {
+  if (revealed) {
+    const allDone = userAnswers.every(a => a !== null);
+    if (allDone) {
+      showFinish();
+    } else {
+      nextQuestion();
+    }
+    return;
+  }
+  if (!userAnswers[currentIndex]) return;
+  revealed = true;
+  showResult(true);
+}
+
+function showResult(isConfirm) {
+  const q = questions[currentIndex];
+  const userAns = userAnswers[currentIndex].slice().sort();
+  const correctAns = q.answer.slice().sort();
+  const isCorrect = userAns.length === correctAns.length && userAns.every((v, i) => v === correctAns[i]);
+
+  if (isConfirm) {
+    if (isCorrect) {
+      score += q.type === 'single' ? 1 : 2;
+    } else if (q.type === 'multi' && userAns.length > 0) {
+      const wrongChoices = userAns.filter(a => !correctAns.includes(a));
+      if (wrongChoices.length === 0) {
+        const correctChosen = userAns.filter(a => correctAns.includes(a));
+        score += Math.round(correctChosen.length * 0.5 * 10) / 10;
+      }
+    }
+    document.getElementById('scoreDisplay').textContent = score;
+  }
+
+  document.querySelectorAll('.option').forEach((el, i) => {
+    el.classList.add('disabled');
+    if (correctAns.includes(i)) {
+      if (userAns.includes(i)) {
+        el.classList.add('correct');
+        el.querySelector('.opt-icon').textContent = '\u2713';
+      } else {
+        el.classList.add('reveal-correct');
+        el.querySelector('.opt-icon').textContent = '\u2713';
+      }
+    } else if (userAns.includes(i)) {
+      el.classList.add('wrong');
+      el.querySelector('.opt-icon').textContent = '\u2717';
+    }
+  });
+
+  const exp = document.getElementById('explanation');
+  if (isCorrect) {
+    const pts = q.type === 'single' ? 1 : 2;
+    document.getElementById('expAnswer').innerHTML = '<span style="color:#38a169">\u2713 \u56de\u7b54\u6b63\u786e\uff01+' + pts + '\u5206</span>';
+  } else {
+    let partialScore = 0;
+    if (q.type === 'multi' && userAns.length > 0) {
+      const wrongChoices = userAns.filter(a => !correctAns.includes(a));
+      if (wrongChoices.length === 0) {
+        const correctChosen = userAns.filter(a => correctAns.includes(a));
+        partialScore = Math.round(correctChosen.length * 0.5 * 10) / 10;
+      }
+    }
+    const extra = partialScore > 0 ? '\uff08\u90e8\u5206\u6b63\u786e +' + partialScore + '\u5206\uff09' : '';
+    document.getElementById('expAnswer').innerHTML = '<span style="color:#e53e3e">\u2717 \u56de\u7b54\u9519\u8bef' + extra + '\u3002\u6b63\u786e\u7b54\u6848\uff1a' + correctAns.map(a => optLabels[a]).join('') + '</span>';
+  }
+  document.getElementById('expKnowledge').innerHTML = '<div class="kp-title">\ud83d\udcd6 \u77e5\u8bc6\u70b9\uff08' + q.page + '\uff09</div>' + q.knowledge;
+  document.getElementById('expMemory').innerHTML = '<div class="mm-title">\ud83d\udca1 \u8bb0\u5fc6\u6280\u5de7</div>' + q.memory;
+  document.getElementById('expExplanation').innerHTML = '<div class="ee-title">\ud83d\udcdd \u9898\u5e93\u89e3\u6790</div>' + q.explanation;
+  exp.classList.add('show');
+  document.getElementById('confirmBtn').textContent = '\u4e0b\u4e00\u9898 \u25b6';
+  document.getElementById('confirmBtn').style.display = '';
+  document.getElementById('feedbackBtn').style.display = '';
+
+  if (isConfirm) {
+    const allDone = userAnswers.every(a => a !== null);
+    if (allDone) {
+      document.getElementById('confirmBtn').textContent = '\u67e5\u770b\u7ed3\u679c \ud83c\udf89';
+    }
+  }
+}
+
+function nextQuestion() {
+  if (currentIndex < questions.length - 1) {
+    currentIndex++;
+    renderQuestion();
+  }
+}
+
+function showFinish() {
+  document.getElementById('questionCard').style.display = 'none';
+  const fc = document.getElementById('finishCard');
+  fc.classList.add('show');
+  const total = questions.reduce((s, q) => s + (q.type === 'single' ? 1 : 2), 0);
+  const wrong = [];
+  questions.forEach((q, i) => {
+    if (userAnswers[i] === null) return;
+    const u = userAnswers[i].slice().sort();
+    const c = q.answer.slice().sort();
+    if (!(u.length === c.length && u.every((v, j) => v === c[j]))) wrong.push(i + 1);
+  });
+  document.getElementById('finalScore').textContent = score + ' / ' + total;
+  document.getElementById('finalDetail').textContent = '\u5171' + questions.length + '\u9898\uff0c\u7b54\u5bf9' + (questions.length - wrong.length) + '\u9898\uff0c\u7b54\u9519' + wrong.length + '\u9898';
+  document.getElementById('reviewBtn').style.display = wrong.length > 0 ? '' : 'none';
+}
+
+function resetQuiz() {
+  currentIndex = 0;
+  score = 0;
+  revealed = false;
+  userAnswers = new Array(questions.length).fill(null);
+  feedbackList = [];
+  document.getElementById('scoreDisplay').textContent = '0';
+  renderQuestion();
+}
+
+function openReview() {
+  const list = document.getElementById('reviewList');
+  list.innerHTML = '';
+  let hasWrong = false;
+  questions.forEach((q, i) => {
+    if (userAnswers[i] === null) return;
+    const u = userAnswers[i].slice().sort();
+    const c = q.answer.slice().sort();
+    if (!(u.length === c.length && u.every((v, j) => v === c[j]))) {
+      hasWrong = true;
+      const div = document.createElement('div');
+      div.className = 'review-item';
+      div.innerHTML = '<div class="ri-q">' + (i + 1) + '. ' + q.question + '</div>'
+        + '<div class="ri-row ri-user">\u4f60\u7684\u7b54\u6848\uff1a' + u.map(a => optLabels[a]).join('') + '</div>'
+        + '<div class="ri-row ri-correct">\u6b63\u786e\u7b54\u6848\uff1a' + c.map(a => optLabels[a]).join('') + '</div>'
+        + '<div class="ri-kp">\ud83d\udcd6 ' + q.knowledge.substring(0, 80) + '... (' + q.page + ')<br>\ud83d\udca1 ' + q.memory.substring(0, 80) + '...</div>';
+      div.style.cursor = 'pointer';
+      div.addEventListener('click', () => { closeReview(); currentIndex = i; renderQuestion(); });
+      list.appendChild(div);
+    }
+  });
+  if (!hasWrong) list.innerHTML = '<div class="review-empty">\ud83c\udf89 \u5168\u90e8\u6b63\u786e\uff0c\u6ca1\u6709\u9519\u9898\uff01</div>';
+  document.getElementById('reviewModal').classList.add('show');
+}
+function closeReview() { document.getElementById('reviewModal').classList.remove('show'); }
+
+function openFeedback() {
+  document.getElementById('feedbackText').value = '';
+  document.getElementById('feedbackModal').classList.add('show');
+}
+function closeFeedback() { document.getElementById('feedbackModal').classList.remove('show'); }
+function submitFeedback() {
+  const text = document.getElementById('feedbackText').value.trim();
+  if (!text) return;
+  feedbackList.push({ qIndex: currentIndex, question: questions[currentIndex].question, content: text });
+  closeFeedback();
+}
+
+function openFeedbackSummary() {
+  const list = document.getElementById('feedbackSummaryList');
+  list.innerHTML = '';
+  feedbackList.forEach(fb => {
+    const div = document.createElement('div');
+    div.className = 'fb-item';
+    div.innerHTML = '<div class="fb-q">\u7b2c' + (fb.qIndex + 1) + '\u9898\uff1a' + fb.question + '</div><div class="fb-content">' + fb.content + '</div>';
+    list.appendChild(div);
+  });
+  document.getElementById('feedbackSummaryModal').classList.add('show');
+}
+function closeFeedbackSummary() { document.getElementById('feedbackSummaryModal').classList.remove('show'); }
+
+init();
+
+</script>
+</body>
+</html>

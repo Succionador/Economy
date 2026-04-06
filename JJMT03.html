@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JJMT03 · 工程财务</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  background: linear-gradient(135deg, #48bb78, #38a169);
+  min-height: 100vh;
+  color: #2d3748;
+}
+.container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px 16px;
+}
+.top-bar {
+  background: rgba(255,255,255,0.95);
+  border-radius: 16px;
+  padding: 20px 24px;
+  margin-bottom: 16px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+  backdrop-filter: blur(10px);
+}
+.top-bar h1 {
+  font-size: 18px;
+  color: #4a5568;
+  margin-bottom: 14px;
+  font-weight: 600;
+}
+.stats-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.progress-info { flex: 1; min-width: 200px; }
+.progress-text { font-size: 14px; color: #718096; margin-bottom: 6px; }
+.progress-text span { font-weight: 700; color: #5a67d8; }
+.progress-bar-bg {
+  width: 100%; height: 8px; background: #e2e8f0;
+  border-radius: 4px; overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #48bb78, #38a169);
+  border-radius: 4px; transition: width 0.5s ease; width: 0%;
+}
+.score-box {
+  display: flex; align-items: center; gap: 6px;
+  background: linear-gradient(135deg, #f6ad55, #ed8936);
+  color: white; padding: 8px 18px; border-radius: 10px;
+  font-size: 16px; font-weight: 700; white-space: nowrap;
+}
+.score-box .label { font-weight: 400; font-size: 13px; opacity: 0.9; }
+.jump-select {
+  padding: 8px 12px; border: 2px solid #e2e8f0; border-radius: 10px;
+  font-size: 14px; color: #4a5568; background: #f7fafc;
+  cursor: pointer; outline: none; transition: border-color 0.2s;
+}
+.jump-select:focus { border-color: #667eea; }
+.question-card {
+  background: rgba(255,255,255,0.97); border-radius: 16px;
+  padding: 28px 28px 24px; box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+  transition: all 0.3s ease;
+}
+.q-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.q-badge {
+  display: inline-block; padding: 3px 12px; border-radius: 6px;
+  font-size: 12px; font-weight: 600; color: white;
+}
+.q-badge.single { background: linear-gradient(135deg, #48bb78, #38a169); }
+.q-badge.multi { background: linear-gradient(135deg, #4299e1, #3182ce); }
+.q-score { font-size: 12px; color: #a0aec0; }
+.q-number { font-size: 15px; font-weight: 700; color: #4a5568; margin-bottom: 14px; }
+.q-text { font-size: 16px; line-height: 1.75; color: #2d3748; margin-bottom: 20px; }
+.options { display: flex; flex-direction: column; gap: 10px; }
+.option {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 14px 16px; border: 2px solid #e2e8f0; border-radius: 12px;
+  cursor: pointer; transition: all 0.2s ease; user-select: none;
+}
+.option:hover { border-color: #a3bffa; background: #f7faff; }
+.option.selected { border-color: #5a67d8; background: #ebf4ff; }
+.option.correct { border-color: #48bb78; background: #f0fff4; }
+.option.wrong { border-color: #fc8181; background: #fff5f5; }
+.option.reveal-correct { border-color: #48bb78; background: #f0fff4; }
+.option.disabled { pointer-events: none; }
+.opt-label {
+  flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; border: 2px solid #cbd5e0;
+  color: #718096; transition: all 0.2s;
+}
+.option.selected .opt-label { background: #5a67d8; color: white; border-color: #5a67d8; }
+.option.correct .opt-label { background: #48bb78; color: white; border-color: #48bb78; }
+.option.wrong .opt-label { background: #fc8181; color: white; border-color: #fc8181; }
+.option.reveal-correct .opt-label { background: #48bb78; color: white; border-color: #48bb78; }
+.opt-text { font-size: 15px; line-height: 1.6; padding-top: 2px; color: #4a5568; }
+.opt-icon {
+  flex-shrink: 0; width: 22px; height: 22px; border-radius: 4px;
+  display: none; align-items: center; justify-content: center;
+  font-size: 14px; color: white; margin-left: auto;
+}
+.option.correct .opt-icon { display: flex; background: #48bb78; }
+.option.wrong .opt-icon { display: flex; background: #fc8181; }
+.explanation {
+  margin-top: 20px; padding: 18px 20px; border-radius: 12px;
+  background: #f7fafc; border-left: 4px solid #5a67d8;
+  display: none; animation: fadeIn 0.3s ease;
+}
+.explanation.show { display: block; }
+.explanation .exp-title { font-size: 14px; font-weight: 700; color: #5a67d8; margin-bottom: 8px; }
+.explanation .exp-answer { font-size: 15px; color: #2d3748; margin-bottom: 6px; }
+.explanation .exp-answer span { font-weight: 700; }
+.explanation .exp-score { font-size: 14px; color: #718096; }
+.explanation .exp-knowledge {
+  font-size: 14px; color: #553c9a; margin-top: 10px; line-height: 1.7;
+  padding: 10px 14px; background: #faf5ff; border-radius: 8px; border-left: 3px solid #9f7aea;
+}
+.explanation .exp-knowledge .kp-title { font-weight: 700; color: #6b46c1; }
+.explanation .exp-memory {
+  font-size: 14px; color: #975a16; margin-top: 10px; line-height: 1.7;
+  padding: 10px 14px; background: #fffff0; border-radius: 8px; border-left: 3px solid #ecc94b;
+}
+.explanation .exp-memory .mm-title { font-weight: 700; color: #975a16; }
+.explanation .exp-explanation {
+  font-size: 14px; color: #2c5282; margin-top: 10px; line-height: 1.7;
+  padding: 10px 14px; background: #ebf8ff; border-radius: 8px; border-left: 3px solid #4299e1;
+}
+.explanation .exp-explanation .ee-title { font-weight: 700; color: #2b6cb0; }
+.btn-area { display: flex; gap: 12px; margin-top: 24px; justify-content: flex-end; }
+.btn {
+  padding: 12px 32px; border: none; border-radius: 12px;
+  font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+}
+.btn-primary {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white; box-shadow: 0 4px 14px rgba(102, 126, 234, 0.4);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn-secondary { background: #fff; color: #e53e3e; border: 2px solid #fed7d7; }
+.btn-secondary:hover { background: #fff5f5; border-color: #fc8181; }
+.btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+.finish-card {
+  background: rgba(255,255,255,0.97); border-radius: 16px;
+  padding: 48px 32px; box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+  text-align: center; display: none;
+}
+.finish-card.show { display: block; }
+.finish-card .trophy { font-size: 64px; margin-bottom: 16px; }
+.finish-card h2 { font-size: 24px; color: #2d3748; margin-bottom: 8px; }
+.finish-card .final-score { font-size: 48px; font-weight: 800; color: #5a67d8; margin: 16px 0; }
+.finish-card .final-detail { font-size: 14px; color: #718096; margin-bottom: 24px; line-height: 1.8; }
+.finish-card .btn { margin: 0 auto; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.modal-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+  z-index: 100; align-items: center; justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: white; border-radius: 16px; padding: 32px;
+  width: 90%; max-width: 460px; box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  animation: fadeIn 0.25s ease;
+}
+.modal h3 { font-size: 18px; color: #2d3748; margin-bottom: 16px; }
+.modal textarea {
+  width: 100%; height: 120px; border: 2px solid #e2e8f0; border-radius: 10px;
+  padding: 12px; font-size: 14px; resize: vertical; outline: none; font-family: inherit;
+}
+.modal textarea:focus { border-color: #667eea; }
+.modal-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+.modal-btns .btn { padding: 10px 24px; font-size: 14px; }
+.review-modal {
+  background: white; border-radius: 16px; padding: 0;
+  width: 92%; max-width: 600px; max-height: 80vh;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  animation: fadeIn 0.25s ease; display: flex; flex-direction: column; overflow: hidden;
+}
+.review-modal .review-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 24px; border-bottom: 1px solid #e2e8f0; flex-shrink: 0;
+}
+.review-modal .review-header h3 { margin-bottom: 0; font-size: 18px; color: #e53e3e; }
+.review-modal .review-close {
+  width: 32px; height: 32px; border: none; background: #f7fafc;
+  border-radius: 50%; font-size: 18px; cursor: pointer; color: #718096;
+  display: flex; align-items: center; justify-content: center;
+}
+.review-modal .review-close:hover { background: #edf2f7; }
+.review-modal .review-list { padding: 16px 24px 24px; overflow-y: auto; flex: 1; }
+.review-item {
+  background: #fff5f5; border: 1px solid #fed7d7; border-radius: 12px;
+  padding: 16px; margin-bottom: 12px;
+}
+.review-item:last-child { margin-bottom: 0; }
+.review-item .ri-q { font-size: 14px; font-weight: 600; color: #2d3748; margin-bottom: 8px; line-height: 1.6; }
+.review-item .ri-row { font-size: 13px; margin-bottom: 4px; line-height: 1.5; }
+.review-item .ri-user { color: #e53e3e; }
+.review-item .ri-correct { color: #38a169; }
+.review-item .ri-kp {
+  font-size: 12px; color: #718096; margin-top: 8px; padding-top: 8px;
+  border-top: 1px dashed #fed7d7; line-height: 1.6;
+}
+.review-empty { text-align: center; padding: 40px 20px; color: #38a169; font-size: 18px; }
+.fb-item {
+  background: #fffff0; border: 1px solid #fefcbf; border-radius: 12px;
+  padding: 16px; margin-bottom: 12px;
+}
+.fb-item:last-child { margin-bottom: 0; }
+.fb-item .fb-q { font-size: 14px; font-weight: 600; color: #2d3748; margin-bottom: 8px; line-height: 1.6; }
+.fb-item .fb-content {
+  font-size: 13px; color: #c05621; background: rgba(237, 137, 54, 0.08);
+  padding: 10px 14px; border-radius: 8px; line-height: 1.6;
+}
+
+
+.pw-overlay{position:fixed;inset:0;background:linear-gradient(135deg,#667eea,#764ba2);z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;}
+.pw-box{background:#fff;border-radius:20px;padding:40px 48px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.3);max-width:360px;width:90%;}
+.pw-box h2{font-size:22px;color:#4a5568;margin-bottom:8px;}
+.pw-box p{font-size:14px;color:#a0aec0;margin-bottom:24px;}
+.pw-box input{width:100%;padding:14px 20px;border:2px solid #e2e8f0;border-radius:12px;font-size:20px;text-align:center;letter-spacing:8px;outline:none;transition:border-color 0.2s;}
+.pw-box input:focus{border-color:#667eea;}
+.pw-box button{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin-top:16px;transition:transform 0.2s;}
+.pw-box button:hover{transform:translateY(-1px);}
+.pw-err{color:#e53e3e;font-size:13px;margin-top:12px;min-height:20px;}
+</style>
+</head>
+
+<body>
+<div class="pw-overlay" id="pwOverlay">
+  <div class="pw-box">
+    <h2>🔒 请输入访问密码</h2>
+    <p>建设工程经济 · 交互题库</p>
+    <input type="password" id="pwInput" maxlength="4" placeholder="····" autocomplete="off">
+    <button onclick="tryPw()">进 入</button>
+    <div class="pw-err" id="pwErr"></div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="top-bar">
+    <h1>📚 第6-8讲 · 工程财务</h1>
+    <div class="stats-row">
+      <div class="progress-info">
+        <div class="progress-text">做题进度：<span id="currentNum">1</span> / <span id="totalNum">0</span></div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBar"></div></div>
+      </div>
+      <div class="score-box"><span class="label">得分</span><span id="scoreDisplay">0</span></div>
+      <select class="jump-select" id="jumpSelect" title="跳转到指定题目"></select>
+    </div>
+  </div>
+
+  <div class="question-card" id="questionCard">
+    <div class="q-header">
+      <span class="q-badge" id="qBadge">单选题</span>
+      <span class="q-score" id="qScoreText"></span>
+    </div>
+    <div class="q-number" id="qNumber"></div>
+    <div class="q-text" id="qText"></div>
+    <div class="options" id="optionsContainer"></div>
+    <div class="explanation" id="explanation">
+      <div class="exp-title">📝 解析</div>
+      <div class="exp-answer" id="expAnswer"></div>
+      <div class="exp-knowledge" id="expKnowledge"></div>
+      <div class="exp-memory" id="expMemory"></div>
+      <div class="exp-explanation" id="expExplanation"></div>
+    </div>
+    <div class="btn-area">
+      <button class="btn btn-secondary" id="feedbackBtn" style="display:none" onclick="openFeedback()">⚠️ 题目/答案反馈</button>
+      <button class="btn btn-primary" id="confirmBtn" onclick="confirmAnswer()">确定</button>
+    </div>
+  </div>
+
+  <div class="finish-card" id="finishCard">
+    <div class="trophy">🎉</div>
+    <h2>练习完成！</h2>
+    <div class="final-score" id="finalScore">0</div>
+    <div class="final-detail" id="finalDetail"></div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn btn-secondary" id="reviewBtn" onclick="openReview()" style="margin:0">❌ 查看错题</button>
+      <button class="btn btn-secondary" id="feedbackSummaryBtn" onclick="openFeedbackSummary()" style="margin:0;display:none">⚠️ 反馈汇总</button>
+      <button class="btn btn-primary" onclick="resetQuiz()" style="margin:0">🔄 重新做题</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="feedbackModal">
+  <div class="modal">
+    <h3>⚠️ 题目/答案反馈</h3>
+    <p style="font-size:14px;color:#718096;margin-bottom:12px;">请描述您认为有误的题目或答案，我们会尽快核实修正。</p>
+    <textarea id="feedbackText" placeholder="请输入您发现的问题..."></textarea>
+    <div class="modal-btns">
+      <button class="btn btn-secondary" onclick="closeFeedback()">取消</button>
+      <button class="btn btn-primary" onclick="submitFeedback()">提交</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="reviewModal">
+  <div class="review-modal">
+    <div class="review-header">
+      <h3>❌ 错题汇总</h3>
+      <button class="review-close" onclick="closeReview()">✕</button>
+    </div>
+    <div class="review-list" id="reviewList"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="feedbackSummaryModal">
+  <div class="review-modal">
+    <div class="review-header">
+      <h3>⚠️ 反馈汇总</h3>
+      <button class="review-close" onclick="closeFeedbackSummary()">✕</button>
+    </div>
+    <div class="review-list" id="feedbackSummaryList"></div>
+  </div>
+</div>
+
+<script>
+
+function tryPw(){var i=document.getElementById('pwInput');if(i.value==='1111'){document.getElementById('pwOverlay').style.display='none';}else{document.getElementById('pwErr').textContent='密码错误，请重试';i.value='';i.focus();}}
+document.getElementById('pwInput').addEventListener('keydown',function(e){if(e.key==='Enter')tryPw();});
+document.getElementById('pwInput').focus();
+
+const questions = [
+  {
+    type: 'multi',
+    question: '下列会计要素中，属于静态会计要素的有（ ）。',
+    options: ["收入", "资产", "费用", "负债", "所有者权益"],
+    answer: [1, 3, 4],
+    page: 'p.67-101',
+    knowledge: '3. 所有者权益\n所有者权益是指企业投资者对企业净资产的所有权，是企业资产扣除负债后由所\n有者享有的剩余权益。 公司的所有者权益又称为股东权益。\n所有者权益的来源包括所有者投入的资本、直接计入所有者权益的利得或损失、\n留存收益等。 直接计入所有者权益的利得或损失，是指不应计入当期损益、会导致所有\n者权益发生增减变动的、与所有者投入资本或者向所有者分配利润元关的利得或者损\n失。 利得是指由企业非日常活动所形成的、 会导致所有者权益增加的、与所有者投入资\n本无关的经济利益的流人。 损失是指由企业非日常活动所发生的、会导致所有者权益减\n少的、与向所有者分配利润无关的经济利益的流出。 直接计入所有者权益的利得或损失\n有:其他权益工具投资的公允价值的变动额，现金流量套期中套期工具公允价值变动额\n(有效套期部分)， 固定资产等转为投资性房地产时公允价值变动( 如 自用房地产转换\n为采用公允价值模式计量的投资性房地产) ，权益法下因被投资单位重新计量设定受益\n计划净负债或净资产变动导致的权益变动 外币财务报表折算差额等。\n所有者权益项日应当列入资产负债表，其金额取决于资产和负债的计量。 所有者\n权益的构成包括:实收资本(或股本) j 其他权益工具;资本公积;其他综合收益;专\n项储备;盈余公积;未分配利润。\n4. 收入\n收入是指企业在日常活动中形成的、 会导致所有者权益增加的、与所有者投入资\n本无关的经济利益的总流入。\n收入只有在经济利益很可能流入从而导致企业资产增加或者负债减少，且经济利\n益的流人额能够可靠计量时才能予以确认。\n符合收入定义和收入确认条件的项目，应当列入利润表。\n5. 费用\n费用是指企业在日常活动中发生的、会导致所有者权益减少的、与向所有者分配\n利润无关的经济利益的总流出。\n费用只有在经济利益很可能流出从而导致企业资产减少或者负债增加，且经济利\n益的流出额能够可靠计量时才...',
+    memory: '要点：所有者权益是指企业投资者对企业净资产的所有权，是企业资产扣除负债后由所 | 多选题，逐一验证各选项。',
+    explanation: '资产、负债、所有者权益为静态会计要素。收入、费用、利润为动态会计要素。故本题选 BDE。'
+  },
+  {
+    type: 'multi',
+    question: '反映企业某一会计期间经营成果的会计要素有（ ）。',
+    options: ["资产", "负债", "所有者权益", "利润", "费用"],
+    answer: [3, 4],
+    page: 'p.67-101',
+    knowledge: '3. 所有者权益\n所有者权益是指企业投资者对企业净资产的所有权，是企业资产扣除负债后由所\n有者享有的剩余权益。 公司的所有者权益又称为股东权益。\n所有者权益的来源包括所有者投入的资本、直接计入所有者权益的利得或损失、\n留存收益等。 直接计入所有者权益的利得或损失，是指不应计入当期损益、会导致所有\n者权益发生增减变动的、与所有者投入资本或者向所有者分配利润元关的利得或者损\n失。 利得是指由企业非日常活动所形成的、 会导致所有者权益增加的、与所有者投入资\n本无关的经济利益的流人。 损失是指由企业非日常活动所发生的、会导致所有者权益减\n少的、与向所有者分配利润无关的经济利益的流出。 直接计入所有者权益的利得或损失\n有:其他权益工具投资的公允价值的变动额，现金流量套期中套期工具公允价值变动额\n(有效套期部分)， 固定资产等转为投资性房地产时公允价值变动( 如 自用房地产转换\n为采用公允价值模式计量的投资性房地产) ，权益法下因被投资单位重新计量设定受益\n计划净负债或净资产变动导致的权益变动 外币财务报表折算差额等。\n所有者权益项日应当列入资产负债表，其金额取决于资产和负债的计量。 所有者\n权益的构成包括:实收资本(或股本) j 其他权益工具;资本公积;其他综合收益;专\n项储备;盈余公积;未分配利润。\n4. 收入\n收入是指企业在日常活动中形成的、 会导致所有者权益增加的、与所有者投入资\n本无关的经济利益的总流入。\n收入只有在经济利益很可能流入从而导致企业资产增加或者负债减少，且经济利\n益的流人额能够可靠计量时才能予以确认。\n符合收入定义和收入确认条件的项目，应当列入利润表。\n5. 费用\n费用是指企业在日常活动中发生的、会导致所有者权益减少的、与向所有者分配\n利润无关的经济利益的总流出。\n费用只有在经济利益很可能流出从而导致企业资产减少或者负债增加，且经济利\n益的流出额能够可靠计量时才...',
+    memory: '要点：所有者权益是指企业投资者对企业净资产的所有权，是企业资产扣除负债后由所 | 多选题，逐一验证各选项。',
+    explanation: 'ABC是反映某一时点财务状况的静态会计要素，DE则是反映某一会计期间经营成果的会计要 素。'
+  },
+  {
+    type: 'single',
+    question: '下列企业资产中，属于流动资产的是（ ）。',
+    options: ["交易性金融资产", "在建工程", "投资性房地产", "债权投资"],
+    answer: [0],
+    page: 'p.67-101',
+    knowledge: '(有效套期部分)， 固定资产等转为投资性房地产时公允价值变动( 如 自用房地产转换\n为采用公允价值模式计量的投资性房地产) ，权益法下因被投资单位重新计量设定受益\n计划净负债或净资产变动导致的权益变动 外币财务报表折算差额等。\n所有者权益项日应当列入资产负债表，其金额取决于资产和负债的计量。 所有者\n权益的构成包括:实收资本(或股本) j 其他权益工具;资本公积;其他综合收益;专\n项储备;盈余公积;未分配利润。\n4. 收入\n收入是指企业在日常活动中形成的、 会导致所有者权益增加的、与所有者投入资\n本无关的经济利益的总流入。\n收入只有在经济利益很可能流入从而导致企业资产增加或者负债减少，且经济利\n益的流人额能够可靠计量时才能予以确认。\n符合收入定义和收入确认条件的项目，应当列入利润表。\n5. 费用\n费用是指企业在日常活动中发生的、会导致所有者权益减少的、与向所有者分配\n利润无关的经济利益的总流出。\n费用只有在经济利益很可能流出从而导致企业资产减少或者负债增加，且经济利\n益的流出额能够可靠计量时才能予以确认。\n符合费用定义和费用确认条件的项目，应当列入利润表。\n\n68 第2篇工程财务\n6. 利润\n利润是指企业在一定会计期间的经营成果。 利润包括收入减去费用后的净额、直\n接计入当期利润的利得或损失等。\n直接计入当期利润的利得或损失，是指应当计入当期损益、会导致所有者权益发\n生增减变动的、与所有者投入资本或者向所有者分配利润无关的利得或者损失。 直接计\n人利润的利得或损失有:处置固定资产、无形资产形成的利得或损失;固定资产、存\n货、现金等盘盈或盘亏;债务重组利得或损失;罚款收入或罚没支出等。\n利润金额取决于收入和费用、直接计入当期利润的利得或损失金额的计量。\n利润项目应当列入利润表。',
+    memory: '要点：(有效套期部分)， 固定资产等转为投资性房地产时公允价值变动( 如 自用房地产转换',
+    explanation: '流动资产：可以在一年内或超过一年的一个营业周期内变现、耗用的资产。BCD均属于非流 动资产。'
+  },
+  {
+    type: 'multi',
+    question: '根据相关规定，下列资产中，属于流动资产的有（ ）。',
+    options: ["预付款项", "长期应收款", "长期股权投资", "债权投资", "交易性金融资产"],
+    answer: [0, 4],
+    page: 'p.67-101',
+    knowledge: '产，主要为交易目的而持有。 包括货币资金、交易性金融资产、 衍生金融资产、应收票\n据、应收账款、应收款项融资、预付款项、其他应收款、存货、合同资产、持有待售资\n产、 一年内到期的非流动资产、其他流动资产。\n( 2 )非流动资产:非流动资产是指变现期间或使用寿命超过一年或长于一年的一\n个营业周期的资产。 包括债权投资、其他债权投资、长期应收款、长期股权投资、其他\n权益工具投资、其他非流动金融资产、投资性房地产、固定资产、在建工程、生产性生\n物资产、油气资产、使用权资产、无形资产、开发支出、商誉、 长期待摊费用、递延所\n得税资产、其他非流动资产。\n2. 负债\n负债是指企业过去的交易或者事项形成的、预期会导致经济利益流出企业的现时\n义务。\n现时义务是指企业在现行条件下己承担的义务。 未来发生的交易或者事项形成的\n义务，不属于现时义务，不应当确认为负债。\n符合上述负债定义的义务，还需同时满足以下条件，会计才能确认为负债:①与该\n义务有关的经济利益很可能流出企业;②未来流出的经济利益的金额能够可靠地计量。\n符合负债定义和负债确认条件的项目，应当列入资产负债表;符合负债定义，但',
+    memory: '要点：产，主要为交易目的而持有。 包括货币资金、交易性金融资产、 衍生金融资产、应收票 | 多选题，逐一验证各选项。',
+    explanation: '流动资产：可以在一年内或超过一年的一个营业周期内变现、耗用的资产。如现金、银行 存款、应收票据及应收账款、交易性金融资产、存货等。'
+  },
+  {
+    type: 'multi',
+    question: '按历史成本核算资产耗费时，确定资产历史成本的方法有（ ）。',
+    options: ["按购置资产时支付的现金金额计量", "按购置资产时资产的市场信息价计量", "按购置资产时支付的现金等价物金额计量", "按购置资产时资产的出厂价计量", "按购置资产时付出的对价的公允价值计量"],
+    answer: [0, 2, 4],
+    page: 'p.67-101',
+    knowledge: '1.1.1 利息与利率\n1. 利息的含义\n在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所\n获资金数额的部分，称为利息，是债务人按照约定的利率、计息周期和付息方式支付给\n债权人的报酬，不包括因建立债权债务关系而由债务人支付的评估费、保险费等费用，\n也不包括债权人为实现债权而产生的诉讼费、保全费、执行费等费用。 债务人最初从债\n权人所获资金数额为本金。 用公式表示为:\nI=F-P ( 1.1-1)\n式中 I一一利息;\nF一一债务人支付给债权人的资金总额，即还本付息总额;\nP一一债务人最初从债权人所获资金数额，即本金。\n资金债权债务关系中，本金、利息及资金流动关系如图1.1-1 所示。\n\n2 第1 篇 工 程经济\n2. 利息的本质\n表象上看，利息是债务人偿还资金或兑付债券时支付的资金总额超过其借款或发\n行债券所获资金的数额。 从本质上看，利息是对资金供给方(债权人)放弃一定时期资\n金使用权的补偿，即对资金供给方(债权人)丧失该时期利用资金消费、生产或投资\n权利的补偿，是资金供给者的报酬(收益)，同时也是资金需求者使用资金的代价(成\n本)。 在债权债务关系中，资金需求者不仅要支付利息，到期还需要偿还本金，因此，\n利息最终只能来源于资金发挥运营职能而产生的增值。\n本金P 本金P\n本金P\n本金P+利息I\n3. 利息对经济活动的影响\n利息在市场经济运行中会影响有关主体的行为。\n(1)影响企业行为\n利息作为资金使用成本，本质来源于企业创造的利润，因此企业必须合理利用资\n金，减少资金占用，提高资金周转效率;同时，利息水平与企业生产经营利润水平比\n较，会直接影响企业资金筹措决策。\n( 2 )影响居民资产选择行为\n居民拥有的资金，可用于消费、储蓄或投资，利息收入的高低，是居民资金使用\n方式决策的重要依据，从而影响其资产使用行为。\n( 3 )影响政府行为\n由于利息对企业和居...',
+    memory: '要点：在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所 | 多选题，逐一验证各选项。',
+    explanation: '在历史成本计量下，资产按照购置时支付的现金或者现金等价物的金额，或者按照购置资 产时所付出的对价的公允价值计量。负债按照因承担现时义务而实际收到的款项或者资产的金额，或者 承担现时义务的合同金额，或者按照日常活动中为偿还负债预期需要支付的现金或者现金等价物的金额 计量。'
+  },
+  {
+    type: 'single',
+    question: '关于会计核算中历史成本计量原则的说法，正确的是（ ）。',
+    options: ["负债按照现在偿付该项债务所需支付的现金的金额计量", "资产按照市场参与者在交易日发生的有序交易中，出售资产所能收到的价格计量", "资产按照购置时所付出的代价的公允价值计量", "负债按照现在偿付该项债务所需支付的现金等价物的金额计量"],
+    answer: [2],
+    page: 'p.67-101',
+    knowledge: '6.1.2 会计要素计量属性\n从会计要素确认条件可知，能够可靠地计量是会计要素确认的必要条件，而按照\n何种属性计量则决定其具体金额。 因此，企业在将符合确认条件的会计要素登记入账并\n列报于会计报表及其附注时，应当按照规定的会计计量属性进行计量，确定其金额。 会\n计计量属性主要包括:\n才.历史成本\n在历史成本计量下，资产按照购置时支付的现金或者现金等价物的金额，或者按\n照购置资产时所付出的对价的公允价值计量。负债按照因承担现时义务而实际收到的款\n项或者资产的金额，或者承担现时义务的合同金额，或者按照日常活动中为偿还负债预\n期需要支付的现金或者现金等价物的金额计量。\n2. 重置成本\n在重置成本计量下，资产按照现在购买相同或者相似资产所需支付的现金或者现\n金等价物的金额计量。 负债按照现在偿付该项债务所需支付的现金或者现金等价物的金\n额计量。 重置成本也称现时成本。 例如:企业在用的一台设备， 3 年前购置时共花费 20\n万元，由于技术进步等因素的影响，计量日购买同样的新设备只需要 18 万元，则该设\n备原价按历史成本计量为 20 万元，按重置成本计量为 18 万元。 财务会计中，重置成本\n多用于盘盈固定资产计量，盘盈固定资产元证据证明其原始价值甚至无法查明盘盈原因\n时，一般按相同或相近全新资产现行价格 / 成本确定重置成本，再根据成新程度确定其\n价值。\n3. 可变现净值\n在可变现净值计量下，资产按照其正常对外销售所能收到现金或者现金等价物的\n金额扣减该资产至完工时估计将要发生的成本、估计的销售费用以及相关税费后的金额\n计量。 例如:企业 3 年前 20 万元购置的一台设备，计量日可以按 15 万元卖出，卖出\n该设备需要发生成本、销售费用、税费等 1 万元，则该设备可变现净值为 14 万元。 财\n务会计中，可变现净值主要用于存货的计价和减值测试，可变现净值计量使企业可以更\n准确地...',
+    memory: '要点：从会计要素确认条件可知，能够可靠地计量是会计要素确认的必要条件，而按照',
+    explanation: '在会计核算以及会计要素的计量属性中，应当优先选择历史成本，即资产按照购置时支付 的金额，或者所付出的代价的公允价值计量。A、D属于重置成本；B因为有序交易，属于公允价值。所以 本题选择C。'
+  },
+  {
+    type: 'multi',
+    question: '有一设备购买价格10万元，账面价值为4万元，市场价值为3万元，现在设备更新买同样的设备为8 万元，说法正确的有（ ）。',
+    options: ["使用旧设备投资按3万元", "不考虑沉没成本1万元", "新方案市场价比旧方案多4万元", "新方案投资应为10万元", "新旧方案的经济寿命和运行成本相同"],
+    answer: [0, 1],
+    page: 'p.67-101',
+    knowledge: '预计净残值为0，年折旧费为 10000元，现有账面价值为40000元( 100000一10000X6\n40000 元)。 这台设备现在若在市场上出售，其交易价格为 35000 元，因此，账面价值\n与市场价值的差额 5000元 (40000-35000 )为待更新设备的沉没成本，即未收回的旧\n设备的投资损失。\n2. 设备更新分析应站在咨询者 ( 第三方)的视角分析问题\n设备更新分析首先要确定设备的价值。 与旧设备相关的价值概念有三个:旧设备\n购置价值、旧设备待更新时的账面价值和市场价值。 旧设备购置价值和旧设备待更新时\n的账面价值是过去决策所决定;旧设备待更新时的市场价值是从独立第三方视角确定的\n公允市场价值，该视角使分析者在更新分析中关注现在和未来的现金流量，而不受过去\n已经发生的沉没成本的影响。\n需要说明的是，为使旧设备功能相对于新设备具有竞争力，需要产生一笔新的投\n资支出(如修理费用)来升级旧设备，必须将该笔新的投资支出和旧设备当前的市场价\n值相加，以计算旧设备的总投资额，从而应用于设备更新分析和决策中。\n【例 4.3-1】某建筑公司准备购买一辆新挖掘装载机，价格为 18 万元，公司现有的\n挖掘装载机目前在市场上的交易价格为 10万元。 旧设备是 3 年前购置，目前的账面价值\n为 12 万元，为了使旧设备达到新设备的使用状态，需对其进行维修，预计费用 1 万元。\n问题一:从第三方视角旧设备继续使用的投资额是多少?\n从第三方视角，旧设备(如果继续使用)的投资额就是其现在的市场价值加上为\n达到新设备的使用状态而对其升级维修的费用。 因此，旧设备继续使用的全部投资额为\n10 + 1 = 11 万元。\n\n46 第1 篇 工程经 济\n问题二:当前旧设备的未收回价值是多少?\n旧设备的未收回价值为处置该资产账面价值的损失(沉没成本)。 旧设备目前售价\n为 10 万元，其账面价值为 1...',
+    memory: '多选题，逐一验证各选项。',
+    explanation: '在设备更新方案的比选原则中，若要保留旧设备，首先要付出相当于旧设备当前市场价值 的投资，所以使用旧设备投资是按3万元的，选项A正确；在进行设备更新方案比选时，原设备的价值应 按目前实际价值计算，而不考虑其沉没成本（沉没成本=设备账面价值-当前市场价值=4-3=1万元），选 项B正确。所以本题选择AB。'
+  },
+  {
+    type: 'single',
+    question: '根据现行《企业会计准则》，下列交易事项中，应计入当期利润的是（ ）。',
+    options: ["收到上期出售产品的货款", "上期购买的货物，但是本期才支付的货款", "上期已经进行的销售宣传，但是本期才支付的宣传费", "当期已经出售的产品，但是货款还没有收到"],
+    answer: [3],
+    page: 'p.67-101',
+    knowledge: '根据现行税法和财务制度，租赁设备时，承租人可以将租金计入成本而抵所得税，\n故计算设备租赁方案的现值时应扣除租金产生的免税金额。 借款购置设备时，企业可以\n将所支付的利息和折旧计入成本中而抵所得税，同时可以回收预计净残值。 因此，借款\n购置设备的成本现值应扣除折旧和利息支付产生的免税金额。\n【例 4.4-3】某企业急需更新某种设备，其购置费为 450000元，使用寿命为 5 年，\n年使用成本为 36000元，期末净残值为 45000 元。 该种设备也可租到，每年租赁费为\n120000元。 企业所得税税率为 25% 年末纳税。 折旧采用直线法，基准收益率为 10%。\n若购买设备，资金全部为自有资金。 根据以上条件，该种设备企业应该采用哪种方案\n合适?\n解:设备租赁方案:\nPC = 120000X (P/A, 10%, 5) - 0.25X 120000X (P/A, 10%, 5)\nR\n= 120000X3.7908-0.25X 120000X3.7908 = 341172 元',
+    memory: '要点：根据现行税法和财务制度，租赁设备时，承租人可以将租金计入成本而抵所得税，',
+    explanation: '我国企业会计准则规定，企业应当以权责发生制为基础进行会计确认、计量和报告。权责 发生制基础要求，凡是当期已经实现的收入和已经发生或应当负担的费用，无论款项（货币）是否收 付，应当作为当期的收入和费用，计入利润表。所以本题选择D。'
+  },
+  {
+    type: 'multi',
+    question: '根据《企业会计准则》企业对应收账款提取坏账准备，体现了会计核算的（ ）原则。',
+    options: ["配比", "谨慎", "权责发生制", "重要性"],
+    answer: [1, 3, 0],
+    page: 'p.67-101',
+    knowledge: '6.3.2 会计基础\n企业经济活动中，交易或事项发生的时间与货币收支时间通常不一致，在持续经\n营和会计分期假设下，会计如何分期反映企业持续经济活动中发生的交易或事项取决于\n选择的会计基础。 会计基础是指会计事项的记账和报告基础，是会计主体收入和支出、\n费用的确认标准，主要确定收入和费用所属的会计期间、确定会计报表的金额。选择不\n同的会计基础，决定会计主体取得收入和发生支出在会计期间的配比，直接影响会计主\n体某一时期的财务成果。\n会计基础主要有两种，即收付实现制和权责发生制。\n1. 收付实现制\n收付实现制是指会计主体对各项收入、支出和费用的认定是以款项(包括现金和银\n行存款)的实际收付时间作为标准。 故收付实现制也称实收实付制。\n收付实现制基础下，会计主体某一会计期间的收入、支出和费用以是否在当期实\n际收到或付出为标准确定。 某一会计期间内实际收到的收入和支付的费用，无论其是否\n应归属当期，均应作为当期的收入和费用处理;凡当期未曾收到的收入和未曾支付的费\n用，即使应归属当期，也不应作为当期的收入和费用处理。\n\n74 第2篇 工 程财务\n2. 权责发生制\n权责发生制是指会计主体对各项收入、支出和费用的认定以其应当归属的时间作\n为标准。 故权责发生制也称应收应付制。\n权责发生制基础下，会计主体某一会计期间的收入、支出和费用以当期收入是否\n已经实现，支出和费用是否已经发生为标准，而不是以款项的实际收付时间作为基础。\n某一会计期间内，凡当期实际发生并应归属当期的收入、支出和费用，元论其款项是否\n收到或付出，均应作为当期的收入和费用处理;凡不应属于当期的收入和费用，即使款\n项已经收到或支付，亦不应作为当期的收入、支出和费用处理。\n权责发生制基础下的"应当归属时期"以取得收入的权利和承担支出及费用的责任\n为标准，而不是以款项实际收付时间为标准。\n例如，对于"本月预收下月交付商品的货款 1...',
+    memory: '要点：企业经济活动中，交易或事项发生的时间与货币收支时间通常不一致，在持续经 | 多选题，逐一验证各选项。',
+    explanation: '谨慎原则是指在市场经济条件下，在成本会计核算中应当对可能发生的损失和费用作出合 理预计，以增强抵御风险的能力。提取坏账准备、采用加速折旧法等，都体现了谨慎原则。所以本题选 择B。'
+  },
+  {
+    type: 'multi',
+    question: '下列出纳人员工作安排中，违背企业内部控制“不相容职务相互分离”原则的有（ ）。',
+    options: ["出纳人员负责会计档案管理工作", "出纳人员负责稽核工作", "出纳人员负责现金收款工作", "出纳人员负责网上转账操作工作", "出纳人员负责支票的开具和保管工作"],
+    answer: [0, 1],
+    page: 'p.67-101',
+    knowledge: '6.1.2 会计要素计量属性\n从会计要素确认条件可知，能够可靠地计量是会计要素确认的必要条件，而按照\n何种属性计量则决定其具体金额。 因此，企业在将符合确认条件的会计要素登记入账并\n列报于会计报表及其附注时，应当按照规定的会计计量属性进行计量，确定其金额。 会\n计计量属性主要包括:\n才.历史成本\n在历史成本计量下，资产按照购置时支付的现金或者现金等价物的金额，或者按\n照购置资产时所付出的对价的公允价值计量。负债按照因承担现时义务而实际收到的款\n项或者资产的金额，或者承担现时义务的合同金额，或者按照日常活动中为偿还负债预\n期需要支付的现金或者现金等价物的金额计量。\n2. 重置成本\n在重置成本计量下，资产按照现在购买相同或者相似资产所需支付的现金或者现\n金等价物的金额计量。 负债按照现在偿付该项债务所需支付的现金或者现金等价物的金\n额计量。 重置成本也称现时成本。 例如:企业在用的一台设备， 3 年前购置时共花费 20\n万元，由于技术进步等因素的影响，计量日购买同样的新设备只需要 18 万元，则该设\n备原价按历史成本计量为 20 万元，按重置成本计量为 18 万元。 财务会计中，重置成本\n多用于盘盈固定资产计量，盘盈固定资产元证据证明其原始价值甚至无法查明盘盈原因\n时，一般按相同或相近全新资产现行价格 / 成本确定重置成本，再根据成新程度确定其\n价值。\n3. 可变现净值\n在可变现净值计量下，资产按照其正常对外销售所能收到现金或者现金等价物的\n金额扣减该资产至完工时估计将要发生的成本、估计的销售费用以及相关税费后的金额\n计量。 例如:企业 3 年前 20 万元购置的一台设备，计量日可以按 15 万元卖出，卖出\n该设备需要发生成本、销售费用、税费等 1 万元，则该设备可变现净值为 14 万元。 财\n务会计中，可变现净值主要用于存货的计价和减值测试，可变现净值计量使企业可以更\n准确地...',
+    memory: '要点：从会计要素确认条件可知，能够可靠地计量是会计要素确认的必要条件，而按照 | 多选题，逐一验证各选项。',
+    explanation: '不相容职务主要包括：授权批准、业务经办、会计记录、财产保管、稽核检查等职务。出 纳人员不得兼任稽核、会计档案保管和收入、支出、费用、债权债务账目的登记工作。 第七七章 成本与费用'
+  },
+  {
+    type: 'single',
+    question: '下列企业支出中属于资本性支出的是（ ）。',
+    options: ["长期投资支出", "原材料采购支出", "公益性捐赠支出", "分配股利支出"],
+    answer: [0],
+    page: 'p.67-101',
+    knowledge: '接的关系，但应从会计主体实现的利润总额中扣除的支出，主要包括公益性捐赠支出、\n非常损失、盘亏损失、非流动资产毁损报废损失等。"非流动资产毁损报废损失"通常\n包括因自然灾害发生毁损、已丧失使用功能等原因而报废清理产生的损失。\n( 5 )企业对外投资支出\n企业对外投资支出是企业在其本身经营的主要业务以外，以现金、实物、无形资\n\n84 第2篇工程财务\n产方式，或者以购买股票、债券等有价证券方式向其他单位进行投资发生的支出。\n( 6 )缴纳所得税费用支出\n顾名思义，缴纳所得税费用支出是企业按规定缴纳所得税费用发生的支出。\n2. 支出与费用的关系\n在会计核算中，不同类别的支出应采用不同的会计处理方式。\n(1)资本性支出首先应归集并汇总核算，形成固定资产、无形资产等价值(即这\n类支出首先要资本化)，在这些资产发挥作用过程中，根据其作用时间、对象，采用折\n旧费、摊销费等"费用"形式进入日常会计核算流程。\n( 2 )收益性支出则是发生时直接作为"费用"看待，符合费用定义和确认条件的，\n确认为费用，进入日常会计核算流程。\n( 3 )利润分配支出是企业向所有者分配经营成果发生的支出，是利润分配环节的\n支出，会导致资产减少，企业所有者留在企业的权益减少。 在会计核算中，应根据利润\n分配有关规定和公司决定的分配方案发生支出后，反映所有者权益减少和资产减少。\n( 4 )营业外支出包括与企业生产经营活动没有直接关系的偶发性支出，还包括有\n关损失，损失通常没有"支付"的概念，所以有观点认为损失"不属于支出，但是\n从真实反映资产耗费和价值减少的角度，在会计核算中，两者均应在利润总额中扣除。\n( 5 )对外投资支出的目的是期望在未来获得投资收益，企业对外投资收益是企业\n总收益的组成部分。 对外投资有股权性投资、 债权性投资，投资时间有长有短，该类\n支出发生时应按照企业会计准则和有关制度进行核算，其收益体现在...',
+    memory: '要点：接的关系，但应从会计主体实现的利润总额中扣除的支出，主要包括公益性捐赠支出、',
+    explanation: '资本性支出：是指通过它所取得的效益及于几个会计年度（或几个营业周期）的支出，如 企业购置和建造固定资产、无形资产及其他资产的支出、长期投资支出等，对于这类支出在会计核算中 应予以资本化形成相应的资产。'
+  },
+  {
+    type: 'single',
+    question: '根据现行《企业会计准则》，下列支出中应列为当期费用的是（ ）。',
+    options: ["缴纳罚款", "购买生产原料支出", "计提固定资产减值准备", "股利分配支出"],
+    answer: [1],
+    page: 'p.67-101',
+    knowledge: '7.1.1 支出与费用\n才.企业支出分类\n企业支出是企业经济活动中发生的开支，即资金流出。 企业支出有不同的分类方\n法，从支出的属性和日常会计核算的角度划分，企业支出可分为资本性支出、收益性支\n出、 利润分配支出和营业外支出。 此外还有企业对外投资支出、缴纳所得税费用支出。\n(1)资本性支出\n资本性支出是指通过它所取得的财产或劳务的效益，可以及于多个会计期间所发\n生的支出。如企业购置和建造固定资产、无形资产支出及发生的长期待摊费用支出等，\n资本性支出既有用于建造厂房、购买机械设备、修建道路等生产用设施的支出，也有用\n于建造办公楼、购买小汽车等非生产用设施的支出。\n(2) 收益性支出\n收益性支出是指通过它所取得的财产或劳务的效益仅及于一个会计期间的支出。\n如企业外购材料、支付劳动报酬支出，以及管理费用、销售费用(营业费用)、财务费\n用支出等;另外，生产经营过程中缴纳税费(消费税、城市维护建设税、资源税、教育\n费附加及房产税、土地使用税、车船使用税、印花税等)的支出也包括在收益性支出之\n内，它是企业得以存在并持续经营的必要的社会性支出。\n《企业会计制度》规定，企业的会计核算应当合理划分收益性支出与资本性支出的\n界限。 凡支出的效益仅及于本年度(或一个营业周期)的，应当作为收益性支出;凡支\n出的效益及于几个会计年度(或几个营业周期)的，应当作为资本性支出。 可见， {企\n业会计制度》是以会计年度或长于一年的一个营业周期为标准划分一项支出是资本性支\n出还是收益性支出的。\n( 3 )利润分配支出\n利润分配支出是指在利润分配环节发生的支出，如股利分配支出等。\n( 4 )营业外支出\n营业外支出是指不属于资本性支出和生产经营支出，与企业生产经营活动没有直\n接的关系，但应从会计主体实现的利润总额中扣除的支出，主要包括公益性捐赠支出、\n非常损失、盘亏损失、非流动资产毁损报废损失等。"非流动资产...',
+    memory: '要点：企业支出是企业经济活动中发生的开支，即资金流出。 企业支出有不同的分类方',
+    explanation: '企业生产经营所发生的外购材料、支付工资及其他支出，以及发生的管理费用、营业费 用、财务费用等，需要在一个会计期间内确认，应当列为当期费用。所以本题选择B。'
+  },
+  {
+    type: 'single',
+    question: '下列施工企业的费用中，在会计核算时应计入生产费用的是（ ）。',
+    options: ["企业质量管理部门办公费", "项目部管理人员工资", "经营部门人员工资", "企业融资的财务费用"],
+    answer: [1],
+    page: 'p.67-101',
+    knowledge: '6.1.2 会计要素计量属性\n从会计要素确认条件可知，能够可靠地计量是会计要素确认的必要条件，而按照\n何种属性计量则决定其具体金额。 因此，企业在将符合确认条件的会计要素登记入账并\n列报于会计报表及其附注时，应当按照规定的会计计量属性进行计量，确定其金额。 会\n计计量属性主要包括:\n才.历史成本\n在历史成本计量下，资产按照购置时支付的现金或者现金等价物的金额，或者按\n照购置资产时所付出的对价的公允价值计量。负债按照因承担现时义务而实际收到的款\n项或者资产的金额，或者承担现时义务的合同金额，或者按照日常活动中为偿还负债预\n期需要支付的现金或者现金等价物的金额计量。\n2. 重置成本\n在重置成本计量下，资产按照现在购买相同或者相似资产所需支付的现金或者现\n金等价物的金额计量。 负债按照现在偿付该项债务所需支付的现金或者现金等价物的金\n额计量。 重置成本也称现时成本。 例如:企业在用的一台设备， 3 年前购置时共花费 20\n万元，由于技术进步等因素的影响，计量日购买同样的新设备只需要 18 万元，则该设\n备原价按历史成本计量为 20 万元，按重置成本计量为 18 万元。 财务会计中，重置成本\n多用于盘盈固定资产计量，盘盈固定资产元证据证明其原始价值甚至无法查明盘盈原因\n时，一般按相同或相近全新资产现行价格 / 成本确定重置成本，再根据成新程度确定其\n价值。\n3. 可变现净值\n在可变现净值计量下，资产按照其正常对外销售所能收到现金或者现金等价物的\n金额扣减该资产至完工时估计将要发生的成本、估计的销售费用以及相关税费后的金额\n计量。 例如:企业 3 年前 20 万元购置的一台设备，计量日可以按 15 万元卖出，卖出\n该设备需要发生成本、销售费用、税费等 1 万元，则该设备可变现净值为 14 万元。 财\n务会计中，可变现净值主要用于存货的计价和减值测试，可变现净值计量使企业可以更\n准确地...',
+    memory: '要点：从会计要素确认条件可知，能够可靠地计量是会计要素确认的必要条件，而按照',
+    explanation: '项目部管理人员工资属于生产费用里的间接费。企业质量管理部门的办公费、经营部门人 员工资、企业融资的财务费用都属于期间费用。'
+  },
+  {
+    type: 'single',
+    question: '根据我国现行《企业会计准则》，不能列入工程成本支出的是（ ）。',
+    options: ["生产所耗用的人工费", "生产所耗用的材料费", "处置固定资产的净损失", "企业下属的施工单位为组织和管理施工生产活动所发生的费用"],
+    answer: [2],
+    page: 'p.67-101',
+    knowledge: '1.1.1 利息与利率\n1. 利息的含义\n在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所\n获资金数额的部分，称为利息，是债务人按照约定的利率、计息周期和付息方式支付给\n债权人的报酬，不包括因建立债权债务关系而由债务人支付的评估费、保险费等费用，\n也不包括债权人为实现债权而产生的诉讼费、保全费、执行费等费用。 债务人最初从债\n权人所获资金数额为本金。 用公式表示为:\nI=F-P ( 1.1-1)\n式中 I一一利息;\nF一一债务人支付给债权人的资金总额，即还本付息总额;\nP一一债务人最初从债权人所获资金数额，即本金。\n资金债权债务关系中，本金、利息及资金流动关系如图1.1-1 所示。\n\n2 第1 篇 工 程经济\n2. 利息的本质\n表象上看，利息是债务人偿还资金或兑付债券时支付的资金总额超过其借款或发\n行债券所获资金的数额。 从本质上看，利息是对资金供给方(债权人)放弃一定时期资\n金使用权的补偿，即对资金供给方(债权人)丧失该时期利用资金消费、生产或投资\n权利的补偿，是资金供给者的报酬(收益)，同时也是资金需求者使用资金的代价(成\n本)。 在债权债务关系中，资金需求者不仅要支付利息，到期还需要偿还本金，因此，\n利息最终只能来源于资金发挥运营职能而产生的增值。\n本金P 本金P\n本金P\n本金P+利息I\n3. 利息对经济活动的影响\n利息在市场经济运行中会影响有关主体的行为。\n(1)影响企业行为\n利息作为资金使用成本，本质来源于企业创造的利润，因此企业必须合理利用资\n金，减少资金占用，提高资金周转效率;同时，利息水平与企业生产经营利润水平比\n较，会直接影响企业资金筹措决策。\n( 2 )影响居民资产选择行为\n居民拥有的资金，可用于消费、储蓄或投资，利息收入的高低，是居民资金使用\n方式决策的重要依据，从而影响其资产使用行为。\n( 3 )影响政府行为\n由于利息对企业和居...',
+    memory: '要点：在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所',
+    explanation: '营业外支出指企业发生的与其生产经营无直接关系的各项支出，C选项属于营业外支出，AB 选项属于直接费用、D选项属于间接费用，ABD选项均可计入成本支出。所以本题选C。'
+  },
+  {
+    type: 'single',
+    question: '工程成本核算时，要求为取得本期收入而发生的成本和费用应与本期实现的收入在同一时期内确 认入账，不得提前或延后，该要求体现了成本核算的（ ）原则。',
+    options: ["谨慎", "一贯性", "及时性", "配比"],
+    answer: [3],
+    page: 'p.67-101',
+    knowledge: '7. 及时性原则\n企业对于已经发生的交易或者事项，应当及时进行会计确认、计量和报告，不得\n提前或者延后。及时性原则要求会计核算做到及时处理和及时报送，即:对企业发生的\n经济活动应在本会计期间内进行会计处理，而不延至下期;会计报表等会计资料应在会\n计期间结束后规定时间内报送出去。\n8. 客观性原则\n企业应当以实际发生的交易或者事项为依据进行会计确认、计量和报告，如实反\n映符合确认和计量要求的各项会计要素及其他相关信息，保证会计信息真实可靠、内容\n完整。\n6.4.2\n会计核算的基本过程\n《企业会计准则》规定，单位必须根据实际发生的经济业务事项进行会计核算，填\n制会计凭证，登记会计账簿，编制财务会计报告。会计凭证、会计账簿、财务会计报告\n和其他会计资料，必须符合国家统一的会计制度的规定。任何单位和个人不得伪造、变\n造会计凭证、会计账簿及其他会计资料，不得提供虚假的财务会计报告。 这些规定实际\n上概括了会计核算的基本过程与总体要求。\n1. 设置会计科目和账簿\n( 1 )设置会计科目\n会计科目是对会计要素的进一步划分，是会计核算反映经济活动的基本依据，主\n\n76 第2篇 工 程财务\n要作用有: ①会计科目是记账的基础;②会计科目是编制记账凭证的基础; ③会计科\n目为编制会计报表提供了方便。\n此外，会计科目还是收入、费用和成本日常核算及财产清查的前提条件。 因此，\n会计科目设置是日常会计核算的基础性工作。\n( 2 )设置账簿\n账簿是根据会计科目设置的，具有一定格式和结构，用于分类反映会计要素增减\n变动情况及其结果的载体。\n《税收征收管理法实施细则》规定，从事生产、经营的纳税人应当自领取营业执照\n或者发生纳税义务之日起 15 日内，按照国家有关规定设置账簿。 账簿包括总账、明细\n账、日记账以及其他辅助性账簿。 总账、日记账应当采用订本式。 生产、经营规模小又\n确无建账能力的纳税人，可以聘...',
+    memory: '要点：企业对于已经发生的交易或者事项，应当及时进行会计确认、计量和报告，不得',
+    explanation: '费用所属会计期间的确认有三项原则： （1）划分资本性支出和收益性支出原则 （2）权责发生制原则 （3）配比原则 其中配比原则是为取得本期收入而发生的成本和费用应与本期实现的收入在同一时期内确认入账， 不得脱节，也不得提前或拖后，以便正确计算或考核项目经营成果。'
+  },
+  {
+    type: 'multi',
+    question: '关于采用双倍余额递减法计算固定资产折旧的说法，正确的有（ ）。',
+    options: ["双倍余额递减法属于平均折旧方式", "前期年折旧额高，后期年折旧额低", "固定资产账面价值逐年减少", "计算折旧额使用的折旧率逐年下降", "固定资产折旧年限与年限平均法折旧年限相同"],
+    answer: [1, 2, 4],
+    page: 'p.67-101',
+    knowledge: '6.1.2 会计要素计量属性\n从会计要素确认条件可知，能够可靠地计量是会计要素确认的必要条件，而按照\n何种属性计量则决定其具体金额。 因此，企业在将符合确认条件的会计要素登记入账并\n列报于会计报表及其附注时，应当按照规定的会计计量属性进行计量，确定其金额。 会\n计计量属性主要包括:\n才.历史成本\n在历史成本计量下，资产按照购置时支付的现金或者现金等价物的金额，或者按\n照购置资产时所付出的对价的公允价值计量。负债按照因承担现时义务而实际收到的款\n项或者资产的金额，或者承担现时义务的合同金额，或者按照日常活动中为偿还负债预\n期需要支付的现金或者现金等价物的金额计量。\n2. 重置成本\n在重置成本计量下，资产按照现在购买相同或者相似资产所需支付的现金或者现\n金等价物的金额计量。 负债按照现在偿付该项债务所需支付的现金或者现金等价物的金\n额计量。 重置成本也称现时成本。 例如:企业在用的一台设备， 3 年前购置时共花费 20\n万元，由于技术进步等因素的影响，计量日购买同样的新设备只需要 18 万元，则该设\n备原价按历史成本计量为 20 万元，按重置成本计量为 18 万元。 财务会计中，重置成本\n多用于盘盈固定资产计量，盘盈固定资产元证据证明其原始价值甚至无法查明盘盈原因\n时，一般按相同或相近全新资产现行价格 / 成本确定重置成本，再根据成新程度确定其\n价值。\n3. 可变现净值\n在可变现净值计量下，资产按照其正常对外销售所能收到现金或者现金等价物的\n金额扣减该资产至完工时估计将要发生的成本、估计的销售费用以及相关税费后的金额\n计量。 例如:企业 3 年前 20 万元购置的一台设备，计量日可以按 15 万元卖出，卖出\n该设备需要发生成本、销售费用、税费等 1 万元，则该设备可变现净值为 14 万元。 财\n务会计中，可变现净值主要用于存货的计价和减值测试，可变现净值计量使企业可以更\n准确地...',
+    memory: '要点：从会计要素确认条件可知，能够可靠地计量是会计要素确认的必要条件，而按照 | 多选题，逐一验证各选项。',
+    explanation: 'A选项错误，双倍余额递减法属于加速折旧方式。D选项错误，计算折旧额使用的折旧率每 年不变，都是双倍的折旧率。'
+  },
+  {
+    type: 'single',
+    question: '某施工机械预算价格为140万元，折旧年限12年（按年限平均法折旧），残值率5%，年平均工作 260台班。该机械台班折旧费为（ ）元/台班。',
+    options: ["426.28", "448.72", "5115.38", "5384.62"],
+    answer: [0],
+    page: 'p.67-101',
+    knowledge: '企业的固定资产由于技术进步等原因，确需加速折旧的，可以缩短折旧年限或者\n采取加速折旧的方法。\n企业综合利用资源，生产符合国家产业政策规定的产品所取得的收入，可以在计\n算应纳税所得额时减计收入。\n企业购置用于环境保护、节能节水、安全生产等专用设备的投资额，可以按一定\n比例实行税额抵免。\n\n120 第2篇 工 程财务\nE\n: 第iDJ章财务分析\n10.1\n财务报告构成及列报基本要求',
+    memory: '重点：企业的固定资产由于技术进步等原因，确需加速折旧的，可以缩短折旧年限或者',
+    explanation: '140×10000×（1-5%）÷（12×260）=426.28元/台班。'
+  },
+  {
+    type: 'multi',
+    question: '从工程成本核算的角度，属于工程直接费用施工机械使用费的有（ ）。',
+    options: ["建设工程中自有施工机械的使用费", "工程施工租用外单位施工机械的租赁费", "施工企业总部车辆使用费", "施工机械安装、拆卸和进出场费", "施工过程中自有施工机械的财产保险费"],
+    answer: [0, 1, 3, 3, 0, 4],
+    page: 'p.67-101',
+    knowledge: '6.1.2 会计要素计量属性\n从会计要素确认条件可知，能够可靠地计量是会计要素确认的必要条件，而按照\n何种属性计量则决定其具体金额。 因此，企业在将符合确认条件的会计要素登记入账并\n列报于会计报表及其附注时，应当按照规定的会计计量属性进行计量，确定其金额。 会\n计计量属性主要包括:\n才.历史成本\n在历史成本计量下，资产按照购置时支付的现金或者现金等价物的金额，或者按\n照购置资产时所付出的对价的公允价值计量。负债按照因承担现时义务而实际收到的款\n项或者资产的金额，或者承担现时义务的合同金额，或者按照日常活动中为偿还负债预\n期需要支付的现金或者现金等价物的金额计量。\n2. 重置成本\n在重置成本计量下，资产按照现在购买相同或者相似资产所需支付的现金或者现\n金等价物的金额计量。 负债按照现在偿付该项债务所需支付的现金或者现金等价物的金\n额计量。 重置成本也称现时成本。 例如:企业在用的一台设备， 3 年前购置时共花费 20\n万元，由于技术进步等因素的影响，计量日购买同样的新设备只需要 18 万元，则该设\n备原价按历史成本计量为 20 万元，按重置成本计量为 18 万元。 财务会计中，重置成本\n多用于盘盈固定资产计量，盘盈固定资产元证据证明其原始价值甚至无法查明盘盈原因\n时，一般按相同或相近全新资产现行价格 / 成本确定重置成本，再根据成新程度确定其\n价值。\n3. 可变现净值\n在可变现净值计量下，资产按照其正常对外销售所能收到现金或者现金等价物的\n金额扣减该资产至完工时估计将要发生的成本、估计的销售费用以及相关税费后的金额\n计量。 例如:企业 3 年前 20 万元购置的一台设备，计量日可以按 15 万元卖出，卖出\n该设备需要发生成本、销售费用、税费等 1 万元，则该设备可变现净值为 14 万元。 财\n务会计中，可变现净值主要用于存货的计价和减值测试，可变现净值计量使企业可以更\n准确地...',
+    memory: '要点：从会计要素确认条件可知，能够可靠地计量是会计要素确认的必要条件，而按照 | 多选题，逐一验证各选项。',
+    explanation: '本题问属于工程直接费用施工机械使用费的有哪些，故一定是发生在项目（工地）上费 用。本题C是发生在企业总部，所以排除C。E选项财产保险不在施工机械使用费里，在期间费用的管理费 里，所以排除E。本题选择ABD，均发生在项目，且都是施工机械使用费。'
+  },
+  {
+    type: 'single',
+    question: '施工企业向银行结售汇时发生的汇兑损失应计入企业的（ ）。',
+    options: ["生产费用", "财务费用", "管理费用", "间接费用"],
+    answer: [1],
+    page: 'p.67-101',
+    knowledge: '7.3.1 施工成本构成\n1. 成本核算方法\n企业日常活动中发生的费用应进一步划分为成本和期间费用核算。 成本是计入成\n本核算对象的费用，按费用计入成本核算对象的过程和方法区分，成本分为直接成本和\n间接成本。\n直接成本即直接计人成本，是指发生时即能直接计入某一成本核算对象的生产费\n用。某项生产费用是否属于直接计入成本，取决于该项费用能否确认与某一成本核算对\n象直接有关和是否便于直接计入该成本核算对象。企业生产经营过程中所消耗的原材\n料、备品配件、外购半成品、生产工人计件工资等通常可直接计入成本核算对象的成本。\n间接成本即间接计入成本，是指生产费用发生时，不能或不便于直接计入某一成\n本核算对象，而需先在发生时单独通过一定会计科目加以归集，然后按照一定的分配方\n法分配计算后才计入有关成本核算对象的费用。 生产车间管理人员的工资、车间房屋建\n筑物和机器设备的折旧、租赁费、修理费、机物料消耗、水电费、办公费等，通常属于\n间接计入成本。 施工企业的工程部、内部非独立核算的生产单位类似的费用通常也需要\n间接分配后计入成本核算对象。\n具体应计入成本核算对象的费用项目、是直接计入还是间接计入，与成本核算方\n法有关。\n(1)制造成本法\n制造成本法是指将生产产品或提供劳务过程中的直接材料成本、直接人工成本和\n制造费用作为制造成本，计入产品的成本进行核算。 即:\n制造成本=直接材料成本+直接人工成本+制造费用 (7.3-1 )\n其中，直接材料成本是指生产产品或提供劳务所使用的原材料的成本，直接人工\n成本是指生产产品或提供劳务所需的人工成本，制造费用是指与生产产品或提供劳务直\n接相关的间接费用，主要是企业的生产单位(如工厂的车间、施工企业的工程部、项目\n\n94 第2篇 工 程财务\n部等)为管理生产或劳务活动发生的间接费用，如设备折旧费用、维修费用、能源消耗\n费用、生产管理人员工资、福利费、差旅交通...',
+    memory: '要点：企业日常活动中发生的费用应进一步划分为成本和期间费用核算。 成本是计入成',
+    explanation: '企业为筹集生产经营所需资金等而发生的费用，包括利息支出(减利息收入)、汇兑损失(减 汇兑收益)以及相关的手续费等。所以本题选择B。'
+  },
+  {
+    type: 'multi',
+    question: '下列关于施工成本构成的表述中，正确的是（ ）。',
+    options: ["按生产费用计入成本核算对象的过程和方法区分，成本分为直接成本和间接成本", "作业成本法=直接材料成本+直接人工成本+制造费用", "完全成本法=直接材料成本+直接人工成本+管理费用+销售费用+财务费用", "现行《企业会计准则》和相关制度规定采用制造成本法进行会计核算", "具体计入成本核算对象的费用项目、直接计入还是间接计入，与成本核算方法有关"],
+    answer: [0, 3, 4],
+    page: 'p.67-101',
+    knowledge: '6.1.2 会计要素计量属性\n从会计要素确认条件可知，能够可靠地计量是会计要素确认的必要条件，而按照\n何种属性计量则决定其具体金额。 因此，企业在将符合确认条件的会计要素登记入账并\n列报于会计报表及其附注时，应当按照规定的会计计量属性进行计量，确定其金额。 会\n计计量属性主要包括:\n才.历史成本\n在历史成本计量下，资产按照购置时支付的现金或者现金等价物的金额，或者按\n照购置资产时所付出的对价的公允价值计量。负债按照因承担现时义务而实际收到的款\n项或者资产的金额，或者承担现时义务的合同金额，或者按照日常活动中为偿还负债预\n期需要支付的现金或者现金等价物的金额计量。\n2. 重置成本\n在重置成本计量下，资产按照现在购买相同或者相似资产所需支付的现金或者现\n金等价物的金额计量。 负债按照现在偿付该项债务所需支付的现金或者现金等价物的金\n额计量。 重置成本也称现时成本。 例如:企业在用的一台设备， 3 年前购置时共花费 20\n万元，由于技术进步等因素的影响，计量日购买同样的新设备只需要 18 万元，则该设\n备原价按历史成本计量为 20 万元，按重置成本计量为 18 万元。 财务会计中，重置成本\n多用于盘盈固定资产计量，盘盈固定资产元证据证明其原始价值甚至无法查明盘盈原因\n时，一般按相同或相近全新资产现行价格 / 成本确定重置成本，再根据成新程度确定其\n价值。\n3. 可变现净值\n在可变现净值计量下，资产按照其正常对外销售所能收到现金或者现金等价物的\n金额扣减该资产至完工时估计将要发生的成本、估计的销售费用以及相关税费后的金额\n计量。 例如:企业 3 年前 20 万元购置的一台设备，计量日可以按 15 万元卖出，卖出\n该设备需要发生成本、销售费用、税费等 1 万元，则该设备可变现净值为 14 万元。 财\n务会计中，可变现净值主要用于存货的计价和减值测试，可变现净值计量使企业可以更\n准确地...',
+    memory: '要点：从会计要素确认条件可知，能够可靠地计量是会计要素确认的必要条件，而按照 | 多选题，逐一验证各选项。',
+    explanation: 'B错误，制造成本法=直接材料成本+直接人工成本+制造费用。C错误，完全成本法=直接材 料成本+直接人工成本+制造费用+管理费用+销售费用+财务费用。ADE表述均正确。 第八八章 收入'
+  },
+  {
+    type: 'multi',
+    question: '下列属于建筑企业提供劳务收入的有（ ）。',
+    options: ["建造房屋取得的收入", "提供机械作业取得的收入", "销售商品混凝土取得的收入", "提供设计业务取得的收入", "让渡无形资产使用权取得的收入"],
+    answer: [1, 3],
+    page: 'p.67-101',
+    knowledge: '6.1.2 会计要素计量属性\n从会计要素确认条件可知，能够可靠地计量是会计要素确认的必要条件，而按照\n何种属性计量则决定其具体金额。 因此，企业在将符合确认条件的会计要素登记入账并\n列报于会计报表及其附注时，应当按照规定的会计计量属性进行计量，确定其金额。 会\n计计量属性主要包括:\n才.历史成本\n在历史成本计量下，资产按照购置时支付的现金或者现金等价物的金额，或者按\n照购置资产时所付出的对价的公允价值计量。负债按照因承担现时义务而实际收到的款\n项或者资产的金额，或者承担现时义务的合同金额，或者按照日常活动中为偿还负债预\n期需要支付的现金或者现金等价物的金额计量。\n2. 重置成本\n在重置成本计量下，资产按照现在购买相同或者相似资产所需支付的现金或者现\n金等价物的金额计量。 负债按照现在偿付该项债务所需支付的现金或者现金等价物的金\n额计量。 重置成本也称现时成本。 例如:企业在用的一台设备， 3 年前购置时共花费 20\n万元，由于技术进步等因素的影响，计量日购买同样的新设备只需要 18 万元，则该设\n备原价按历史成本计量为 20 万元，按重置成本计量为 18 万元。 财务会计中，重置成本\n多用于盘盈固定资产计量，盘盈固定资产元证据证明其原始价值甚至无法查明盘盈原因\n时，一般按相同或相近全新资产现行价格 / 成本确定重置成本，再根据成新程度确定其\n价值。\n3. 可变现净值\n在可变现净值计量下，资产按照其正常对外销售所能收到现金或者现金等价物的\n金额扣减该资产至完工时估计将要发生的成本、估计的销售费用以及相关税费后的金额\n计量。 例如:企业 3 年前 20 万元购置的一台设备，计量日可以按 15 万元卖出，卖出\n该设备需要发生成本、销售费用、税费等 1 万元，则该设备可变现净值为 14 万元。 财\n务会计中，可变现净值主要用于存货的计价和减值测试，可变现净值计量使企业可以更\n准确地...',
+    memory: '要点：从会计要素确认条件可知，能够可靠地计量是会计要素确认的必要条件，而按照 | 多选题，逐一验证各选项。',
+    explanation: '提供劳务收入是指企业通过提供“劳务作业”而取得的收入，本题BD均属于提供劳务取得 的收入，A属于建造合同收入；C属于销售收入；E是让渡资产使用权收入。'
+  },
+  {
+    type: 'multi',
+    question: '企业取得收入在会计核算中的表现形式可能有（ ）。',
+    options: ["银行存款增加", "预付账款增加", "库存现金减少", "应收账款增加", "预收账款减少"],
+    answer: [0, 3, 4],
+    page: 'p.67-101',
+    knowledge: '6.1.2 会计要素计量属性\n从会计要素确认条件可知，能够可靠地计量是会计要素确认的必要条件，而按照\n何种属性计量则决定其具体金额。 因此，企业在将符合确认条件的会计要素登记入账并\n列报于会计报表及其附注时，应当按照规定的会计计量属性进行计量，确定其金额。 会\n计计量属性主要包括:\n才.历史成本\n在历史成本计量下，资产按照购置时支付的现金或者现金等价物的金额，或者按\n照购置资产时所付出的对价的公允价值计量。负债按照因承担现时义务而实际收到的款\n项或者资产的金额，或者承担现时义务的合同金额，或者按照日常活动中为偿还负债预\n期需要支付的现金或者现金等价物的金额计量。\n2. 重置成本\n在重置成本计量下，资产按照现在购买相同或者相似资产所需支付的现金或者现\n金等价物的金额计量。 负债按照现在偿付该项债务所需支付的现金或者现金等价物的金\n额计量。 重置成本也称现时成本。 例如:企业在用的一台设备， 3 年前购置时共花费 20\n万元，由于技术进步等因素的影响，计量日购买同样的新设备只需要 18 万元，则该设\n备原价按历史成本计量为 20 万元，按重置成本计量为 18 万元。 财务会计中，重置成本\n多用于盘盈固定资产计量，盘盈固定资产元证据证明其原始价值甚至无法查明盘盈原因\n时，一般按相同或相近全新资产现行价格 / 成本确定重置成本，再根据成新程度确定其\n价值。\n3. 可变现净值\n在可变现净值计量下，资产按照其正常对外销售所能收到现金或者现金等价物的\n金额扣减该资产至完工时估计将要发生的成本、估计的销售费用以及相关税费后的金额\n计量。 例如:企业 3 年前 20 万元购置的一台设备，计量日可以按 15 万元卖出，卖出\n该设备需要发生成本、销售费用、税费等 1 万元，则该设备可变现净值为 14 万元。 财\n务会计中，可变现净值主要用于存货的计价和减值测试，可变现净值计量使企业可以更\n准确地...',
+    memory: '要点：从会计要素确认条件可知，能够可靠地计量是会计要素确认的必要条件，而按照 | 多选题，逐一验证各选项。',
+    explanation: '收入可能表现为企业资产的增加，也可能表现为企业负债的减少，或二者兼而有之。收入 通常表现为资产的增加，如在销售商品或提供劳务并取得收入的同时，银行存款增加，有时也表现为负 债的减少，如预收款项的销售业务，在提供了商品或劳务并取得收入的同时，预收账款将得以抵偿。所 以本题选择ADE。'
+  },
+  {
+    type: 'single',
+    question: '某施工企业签订了总造价为2000万元的固定总价合同，工期为2年。经测算第1年完工进度为60%， 实际收到工程结算款1000万元；第2年工程全部完工。则按完工百分比法确认该企业第2年的收入为（ ）万元。',
+    options: ["800", "1000", "1200", "2000"],
+    answer: [0],
+    page: 'p.67-101',
+    knowledge: '万元的固定造价合同，合同约定的工期为 3 年。 假定经计算后第 1 年完工进度为 30%，\n第 2 年完工进度为 70%。 第 3 年该厂房全部完工交付使用。 则:\n第 1 年确认的合同收入二 3500 x 30% = 1050 万元\n第 2 年确认的合同收入= 3500X70%-1050 = 1400 万元\n第 3 年确认的合同收入= 3500(cid:157)( 1050 + 1400) = 1050 万元\n2. 合同结果不能可靠地估计时建造合同收入的确认\n当建筑业企业不能可靠地估计建造合同的结果时，就不能采用完工百分比法来确\n认和计量当期的合同收入，应区别以下两种情况进行处理:\n(1)合同成本能够回收的，合同收入根据能够收回的实际合同成本来确认，合同\n成本在其发生的当期确认为费用。\n【例 8.2-5】某建筑业企业与 B 公司签订了一项总造价为 800 万元的建造合同，建\n设期为 2年。 第 1 年实际发生工程成本 300万元，双方均能履行合同规定的义务，但在\n年末，建筑公司对该项工程的完工进度无法可靠估计。\n在这种情况下，该建筑业企业不能采用完工百分比法来确认收入，但由于 B 公司\n能够履行合同，估计当年发生的成本均能收回，所以该建筑业企业可将当年发生的工\n程成本金额同时确认为合同收入和合同费用，但当年不能确认合同毛利。 其会计处理\n如下:\n借:主营业务成本 3000000 歹巳\n贷:主营业务收入 3000000元\n( 2 )合同成本不能回收的，应在发生时立即确认为费用，不确认收入。\n【例 8.2-6】假定上例中该建筑业企业与 B 公司只办理工程价款结算 220 万元，\n由于 B 公司陷入财务危机而面临破产清算，导致其余款项可能难以收回。 在这种情\n况下，该建筑业企业只能将 220 万元确认为当年的收入( 300 万元应确认为当年的\n费用)。',
+    memory: '重点：万元的固定造价合同，合同约定的工期为 3 年。 假定经计算后第 1 年完工进度为 30%，',
+    explanation: '按照完工百分比法确定第2年收入，得2000×（1-60%）=800万元。'
+  },
+  {
+    type: 'single',
+    question: '某施工企业与业主订立了一项总造价为5000万元的施工合同，合同工期为3年，第1年实际发生合 同成本1600万元，年末预计为完成合同尚需发生成本3000万元，则第1年合同完工进度为（ ）。',
+    options: ["32.0%", "34.8%", "53.3%", "92.0%"],
+    answer: [1],
+    page: 'p.67-101',
+    knowledge: '②实际发生的合同成本能够清楚地区分和可靠地计量。\n如果不同时满足两个条件，则成本加成合同的结果不能可靠地估计。\n3) 完工百分比法\n完工百分比法是指根据合同完工进度来确认合同收入与费用的方法。 完工百分比\n法的运用分两个步骤:第一步，确定工程的完工进度，计算出完工百分比;第二步，根\n据完工百分比确认和计量当期的合同收入。\n确定建造合同完工进度有以下三种方法:\n① 根据累计实际发生的合同成本占合同预计总成本的比例确定。 该方法是一种投\n入衡量法，是确定合同完工进度常用的方法，其计算公式如下:\n累计实际发生的合同成本\n合同完工进度二 x 100% (8.2一1)\n合同预计总成本\n需要注意的是，累计实际发生的合同成本不包括施工中尚未安装或使用的材料成\n本等与合同未来活动相关的合同成本，也不包括在分包工程的工作量完成之前预付给分\n包单位的款项。\n【例 8.2-1】某建筑业企业与 A业主签订了一项合同总造价为 3000 万元的建造(施',
+    memory: '重点：②实际发生的合同成本能够清楚地区分和可靠地计量。',
+    explanation: '第1年合同完工进度1600/（1600+3000）×100% =34.8%。所以本题选择B。'
+  },
+  {
+    type: 'single',
+    question: '某施工合同项目预计总成本为3000万元，至第1年末，承包人自行施工部分累计实际发生的合同成 本为1200万元，合同约定由承包人采购的已进场待安装工程设备200万元，已进场待使用的工程材料100 万元。已预付分包工程款150万元（分包工作量尚未完成），则第1年末承包人的合同完工进度为（ ）。',
+    options: ["45%", "48%", "55%", "40%"],
+    answer: [3],
+    page: 'p.67-101',
+    knowledge: '军份 年初本利和 当年应计利息 Ìf-末本利和 年末还款金额\n2 1048.0000 1000.0000 X 4.8% X丁00% = 48.0000 1096.0000 O\n3 1096.0000 1000.0000X4.8%X100% = 48.0000 才144.0000 O\n5 才才92.0000 1000.0000X4.8%X100% = 48.0000 1240.0000 1240.0000\n注:计算式中 "100%" 表示按全年计算利息。\n( 2 )复利计息\n复利计息计算过程见表1.1-2。',
+    memory: '重点：军份 年初本利和 当年应计利息 Ìf-末本利和 年末还款金额',
+    explanation: '合同完工进度=累计实际发生的合同成本/合同总成本，需要注意的是，累计实际发生的合 同成本不包括施工中尚未安装或使用的材料成本等，即1200/3000×100%=40%。'
+  },
+  {
+    type: 'single',
+    question: '某施工企业2025年度工程结算收入为1750万元，营业成本和营业税金及附加为350万元，管理费用 230万元，财务费用为180万元，其他业务收入为250万元，投资收益220万元，营业外收入为70万元，营 业外支出为60万元，所得税为120万元，则企业当年营业利润为（ ）万元。',
+    options: ["1350", "520", "1460", "1470"],
+    answer: [2],
+    page: 'p.109-131',
+    knowledge: '【例2.2-2】已知某方案现金流量如表2.2-2所示，设该行业基准投资收益率ic = 9%,\n试计算该方案的财务净现值 (FNPV) 并判断是否可行。\n表 2.2-2 某项目净现金流量 单位: 万元\n年份 2 3 4 5 6 7 8\n现金流入 5000 7000 7000 7000 7000 5000\n现金流出 5000 8000 3000 4000 4000 4000 4000 4000\nJ争现金流量 -5000 -8000 2000 3000 3000 3000 3000 1000\n注:表中各年的净现金流量在各年年末发生。\n解:根据式 (2.2-4)，可以得到:\nFNPY=Y(CI--CO)，× --L一\n+u/\niToa(1\n= -5000 X -8000 X _ + 2000 X _ + 3000X\n+ + +\n( 1 9%) ( 1 9%)~ ( 1 9%)J\n:-+ + +\n+ t 3000 X ( + , 3000 X + " 3000 X\n+ 同+ 1000X - - + --\n( 1 9% ) I ( 1 9%)挡\n+ +',
+    memory: '重点：【例2.2-2】已知某方案现金流量如表2.2-2所示，设该行业基准投资收益率ic = 9%,',
+    explanation: '营业利润=营业收入-营业成本-税金及附加-销售费用-管理费用-研发费用-财务费用-资产 减值损失-信用减值损失+其他收益+投资收益(损失为负)+净敞口套期收益(损失为负)+公允价值变动收益'
+  },
+  {
+    type: 'single',
+    question: '核算企业一定时期应纳税所得额时，下列收入中，属于不征税收入的是（ ）。',
+    options: ["提供专利使用所得的收入", "转让财产收入", "接受捐赠取得的收入", "接受财政拨款取得的收入"],
+    answer: [3],
+    page: 'p.109-131',
+    knowledge: '( 3 )转让财产收入，企业转让固定资产、生物资产、无形资产、股权、 债权等财\n产取得的收入。\n( 4 )股息、红利等权益性投资收益，企业因权益性技资从被投资方取得的收入。\n( 5 )利息收入，企业将资金提供他人使用但不构成权益性投资，或者因他人占用\n本企业资金取得的收入，包括存款利息、贷款利息、债券利息、欠款利息等收入。\n( 6 )租金收入，企业提供固定资产、包装物或者其他有形资产的使用权取得的\n收入。\n(7)特许权使用费收入，企业提供专利权、 非专利技术、商标权、著作权以及其\n他特许权的使用权取得的收入。\n( 8 )接受捐赠收入，企业接受的来自其他企业、组织或者个人无偿给予的货币\'性\n咱',
+    memory: '要点：( 3 )转让财产收入，企业转让固定资产、生物资产、无形资产、股权、 债权等财',
+    explanation: '财政拨款属于各级人民政府对纳入预算管理的事业单位、社会团体等组织拨付的财政资 金，为不征税收入，其余ABC三个选项均为征税收入。'
+  },
+  {
+    type: 'single',
+    question: '企业计算某一时期应纳税所得额时，下列固定资产中，不得计算折旧扣除的是（ ）。',
+    options: ["以经营租赁方式租出的固定资产", "以融资租赁方式租入的固定资产", "已建成未投入使用的房屋、建筑物", "已足额提取折旧但仍继续使用的固定资产"],
+    answer: [3],
+    page: 'p.109-131',
+    knowledge: '功能。 例如，建筑物"保温"整体功能(目的功能，上位功能) ，需要墙体、门窗、屋\n面、地面等的"保温"功能共同实现(实现上位功能的手段，下位功能)，而其中每一\n项，如门窗的"保温"功能又需要更进一步的手段实现，如施工质量、门窗形式、门窗\n材料、镶嵌材料的热工性能和光物理性能(下位功能)。\n功能系统图的逻辑关系如图 5.2-2 所示。\n( 3 )功能计量。 功能计量是在功能定性分析基础上对各项功能的定量分析。 功能\n计量是功能的具体量化表述，是功能定义的延伸，实际工作中通常将两者结合确定，例\n如道路的基本功能是通行车辆，时速 80km。 价值工程活动中，功能分析时，可以把许\n多技术标准作为功能的水平和产品的性能加以量化。 基本表达方式有:以具体的数量指\n标表示，如设计行车速度;以等级表示，如建筑耐火等级一级;以系数表示，如围护结\n构传热系数;以强制确定的量化方式表示，如强制打分确定的分值。\n町',
+    memory: '要点：功能。 例如，建筑物"保温"整体功能(目的功能，上位功能) ，需要墙体、门窗、屋',
+    explanation: '下列固定资产不得计算折旧扣除： （1）房屋、建筑物以外未投入使用的固定资产； （2）以经营租赁方式租入的固定资产； （3）以融资租赁方式租出的固定资产； （4）已足额提取折旧仍继续使用的固定资产； （5）与经营活动无关的固定资产； （6）单独估价作为固定资产入账的土地。故本题选D。'
+  },
+  {
+    type: 'single',
+    question: '某施工企业2014年度利润总额8000万元。企业当年发生公益性捐赠支出1000万元。捐赠支出准予 扣除的最大金额是（ ）万元。',
+    options: ["1000", "250", "960", "125"],
+    answer: [2],
+    page: 'p.109-131',
+    knowledge: '【例 4.4一l】租赁公司拟出租给某施工企业一台设备，设备的价格为 48 万元，租期\n为 5 年，每年年末支付租金，利率为 8%，附加率为 3%，问该施工企业每年承担租金\n为多少?\n解 R = 48X (1 十 5X8%) + 48X3% = 14.88万元\n2) 年金法\n年金法是将一项租赁资产价值按动态等额分摊到未来各租赁期间内的租金计算方\n法。年金法计算有期末支付和期初支付租金之分。\n(1)期末支付方式是在每期期末等额支付租金。 其支付方式的现金流量如图 1.3-3\n所示。\n\n50 第1 篇 工 程经济\n若每期期末租金为 A， 租赁资产价格为 P， 租赁期数为 n (取决于租赁资产预计使\n用寿命，可以按月 、 季、半年、 年计算)， 与租赁期数相对应的利率为 i。 则期末等额\n支付租金A 的计算是等额支付系列现值式( l.3-9 )的逆运算。\n( 2 )期初支付方式是在每期期初等额支付租金， 期初支付要比期末支付提前一期\n支付租金，期初支付租金现金流量如图 4.4-1 所示。\nA\n。 2 3 4 n一l n\nP\n图 4.4-1 期初支付租金现金流量示意图\n+\niX ( 1 i) "-1\n每期租金A 的表达式为 A =PX ( 4.4-2 )\n(l+i)"- l\n式中 A 一一每期期初支付的租金额。\n【例 4.4-2】利率为 10%，其余数据与【例 4.4-1】相同，试分别按每年年末、每年\n年初支付方式计算施工企业应承担的租金。\n+\n10% X ( 1 10%)5\n解:若按年末支付方式 A = 48X + ‘ = 12.66万元\n( 1 10% )\'- 1\n+\n若按年初支付方式 A = 48X + ζ = 11.51 万元\n(1 10%)5-1\n4.4.5\n设备租赁与购置方案的比较\n设备租赁的经济分析是对设备租赁方案和设备购置方案进行经济比较与选择，也\n是从第三方视角进行...',
+    memory: '重点：【例 4.4一l】租赁公司拟出租给某施工企业一台设备，设备的价格为 48 万元，租期',
+    explanation: '企业发生的公益性捐赠支出，在年度利润总额12%以内的部分，准予在计算应纳税所得额时 扣除。8000×12%=960（万）。也就是说1000万不能全部扣除。所以本题选择C。 第十十章 财务分析'
+  },
+  {
+    type: 'multi',
+    question: '根据我国现行《企业会计准则》，企业财务报表至少应当包括（ ）。',
+    options: ["资产负债表", "成本分析表", "利润表", "现金流量表", "所有者权益变动表"],
+    answer: [0, 2, 3, 4],
+    page: 'p.109-131',
+    knowledge: '所有者权益变动表是反映构成所有者权益的各组成部分当期的增减变动情况的财\n务报表。\n(1)所有者权益(或股东权益)变动表的内容\n在所有者权益报表中，综合收益和由所有者(或股东)的资本交易导致的所有者权\n益的变动，应当分别列示。\n所有者权益变动表至少应当单独列示反映下列信息的项目: ① 综合收益总额，在',
+    memory: '要点：所有者权益变动表是反映构成所有者权益的各组成部分当期的增减变动情况的财 | 多选题，逐一验证各选项。',
+    explanation: '根据现行会计准则的规定，财务报表至少应当包括资产负债表、利润表、现金流量表、所'
+  },
+  {
+    type: 'single',
+    question: '编制资产负债表时，企业在资产负债表之前违反了长期借款协议，导致贷款人可随时要求清偿的 负债，应当归类为（ ）。',
+    options: ["流动负债", "长期借款", "长期待摊费用", "预计负债"],
+    answer: [0],
+    page: 'p.109-131',
+    knowledge: '企业的各项资产，包括固定资产、生物资产、 无形资产、长期待摊费用、投资资\n产、存货等，以历史成本为计税基础。\n企业持有各项资产期间资产增值或者减值，除国务院财政、税务主管部门规定可\n以确认损益外，不得调整该资产的计税基础。\n( 2 )固定资产的税务处理\n固定资产，是指企业为生产产品、提供劳务、出租或者经营管理而持有的、使用\n时间超过 12 个月的非货币性资产，包括房屋、建筑物、机器λ 机械、运输工具以及其\n他与生产经营活动有关的设备、器具、工具等。\n固定资产按照以下方法确定计税基础:\n①外购的固定资产，以购买价款和支付的相关税费以及直接归属于使该资产达到\n预定用途发生的其他支出为计税基础;\n②自行建造的固定资产，以竣工结算前发生的支出为计税基础;\n③融资租入的固定资产，以租赁合同约定的付款总额和承租人在签订租赁合同过\n程中发生的相关费用为计税基础，租赁合同未约定付款总额的，以该资产的公允价值和\n承租人在签订租赁合同过程中发生的相关费用为计税基础;',
+    memory: '要点：企业的各项资产，包括固定资产、生物资产、 无形资产、长期待摊费用、投资资',
+    explanation: '企业在资产负债表日或之前违反了长期借款协议，导致贷款人可随时要求清偿的负债，应 当归类为流动负债。'
+  },
+  {
+    type: 'single',
+    question: '根据现行《企业会计准则》，对于资产负债表日起一年内到期的负债，企业预计不能自主地将清 偿义务展期，但在资产负债表日后，财务报告批准报出日前签订了重新安排清偿计划协议，则该项负债 应归类为（ ）。',
+    options: ["非流动负债", "流动负债", "应付票据", "长期应付款"],
+    answer: [1],
+    page: 'p.109-131',
+    knowledge: '10.1.1 财务报告\n1. 财务报告的构成\n财务会计报告(简称财务报告)是指企业向财务会计报告使用者提供的与企业财务\n状况、 经营成果、 现金流量等有关的会计信息，反映企业管理层受托责任履行情况，有\n助于财务会计报告使用者作出经济决策。 一般包括财务报表和其他应当在财务报告中披\n露的相关信息和资料，其中财务报表是对企业财务状况、经营成果和现金流量的结构性\n表述，至少应当包括"四表一注即资产负债表、利润表、现金流量表、 所有者权益\n(或股东权益)变动表和附注，这些组成部分具有同等的重要程度。 小型企业编制的财\n务报表可以不包括现金流量表。\n2. 财务报表及其作用\n1 )资产负债表的内容及其作用\n(1)资产负债表的内容\n资产负债表是根据资产、 负债、 所有者权益之间的关系，即"资产=负债+所有者\n权益按照一定的分类标准和顺序，把企业一定日期的资产、 负债和所有者权益各项\n目进行适当排列，用以反映企业在某一特定日期财务状况的报表。 因此，资产负债表有\n两部分内容:第一部分是资产类，企业资产按其"流动性" (即把资产转换成现金所需\n要的时间)大小顺序排列，分为流动资产和非流动资产列示;第二部分是负债和所有者\n权益类，其中负债按债务必须支付的时间顺序排列，分为流动负债和非流动负债列示。\n( 2 )资产负债表的作用\n资产负债表能够反映企业资产、 负债和所有者权益的全貌，可以帮助报表使用者\n了解企业的财务状况，其作用主要体现在以下三个方面:\n①资产负债表能够反映企业在某一特定日期所拥有的各种资源总量及其分布情况，\n可以分析企业的资产构成，以便及时进行调整;\n②资产负债表能够反映企业的偿债能力 ，可以提供某一日期的负债总额及其结构，\n表明企业未来需要用多少资产或劳务清偿债务以及清偿时间;\n③资产负债表能够反映企业在某一特定日期所有者权益的构成情况，可以判断资\n本保值、 增值的情况以及对负...',
+    memory: '要点：财务会计报告(简称财务报告)是指企业向财务会计报告使用者提供的与企业财务',
+    explanation: '对于在资产负债表日起一年内到期的负债，企业预计能够自主地将清偿义务展期至资产负 债表日起一年以上的，应当归类为非流动负债；不能自主地将清偿义务展期的，即使在资产负债表日 后，财务报表批准报出日前签订了重新安排清偿计划协议，该项负债仍应归类为流动负债。所以本题选 择B。'
+  },
+  {
+    type: 'multi',
+    question: '关于利润表作用的说法，正确的有（ ）。',
+    options: ["通过利润表可以分析判断企业损益变化的趋势", "通过利润表可以分析企业现金流量的发生及结余情况", "通过利润表可以了解企业一定期间的收入实现和费用耗费情况", "通过利润表可以分析企业资产负债的变动情况", "通过利润表可以考核企业的经营成果以及利润计划的执行"],
+    answer: [0, 2, 4],
+    page: 'p.109-131',
+    knowledge: '9.1.3 税后利润的分配\n1. 税后利润的分配原则\n( 1 )依法分配原则。 企业利润分配的对象是企业缴纳所得税后的净利润，这些利\n润是企业的权益，企业有权自主分配。 国家有关法律、 法规对企业利润分配的基本原\n则、一般次序和重大比例也作了较为明确的规定， 其目的是保障企业利润分配的有序进\n行，维护企业和所有者、债权人以及职工的合法权益，促使企业增加积累，增强风险防\n范能力。\n(2)资本保全原则。 企业在分配中不能侵蚀资本。 利润的分配是对经营中资本增\n值额的分配，不是对资本金的返还。 一般情况下，企业如果存在尚未弥补的亏损，应首',
+    memory: '要点：1. 税后利润的分配原则 | 多选题，逐一验证各选项。',
+    explanation: '利润表的作用主要表现在以下几个方面：（1）利润表能反映企业在一定期间的收入实现和 费用耗费情况以及获得利润或发生亏损的数额，表明企业投入与产出之间的关系； （2）通过利润表提供的不同时期的比较数字，可以分析判断企业损益发展变化的趋势，预测企业未 来的盈利能力； （3）通过利润表可以考核企业的经营成果以及利润计划的执行情况，分析企业利润增减变化原因。'
+  },
+  {
+    type: 'single',
+    question: '下列施工企业产生的现金流量中，应计入现金流量表中经营活动产生的现金流量的是（ ）。',
+    options: ["提供劳务收到的现金", "从银行借款收到的现金", "处置闲置固定资产收到的现金", "偿付贷款利息支付的现金"],
+    answer: [0],
+    page: 'p.109-131',
+    knowledge: '9.1.3 税后利润的分配\n1. 税后利润的分配原则\n( 1 )依法分配原则。 企业利润分配的对象是企业缴纳所得税后的净利润，这些利\n润是企业的权益，企业有权自主分配。 国家有关法律、 法规对企业利润分配的基本原\n则、一般次序和重大比例也作了较为明确的规定， 其目的是保障企业利润分配的有序进\n行，维护企业和所有者、债权人以及职工的合法权益，促使企业增加积累，增强风险防\n范能力。\n(2)资本保全原则。 企业在分配中不能侵蚀资本。 利润的分配是对经营中资本增\n值额的分配，不是对资本金的返还。 一般情况下，企业如果存在尚未弥补的亏损，应首',
+    memory: '要点：1. 税后利润的分配原则',
+    explanation: 'BD选项属于筹资活动产生的现金流量。C选项属于投资活动产生的现金流量。'
+  },
+  {
+    type: 'multi',
+    question: '下列财务计划现金流量表的构成项中，属于投资活动的现金流量的有（ ）。',
+    options: ["建设投资借款", "建设投资", "维持运营投资", "偿还债务本金", "流动资金"],
+    answer: [1, 2, 4],
+    page: 'p.109-131',
+    knowledge: '2.1.1 经济效果评价的分类和内容\n经济效果评价是指采用科学的分析方法，对拟建项目计算期内的各种方案的财务\n可行性和经济合理性进行科学的分析和论证，做出全面评价，为项目的投资、建设提供\n经济方面的决策依据。 这里的方案是广义的，既可以是一个项目的建设方案，也可以是\n可行性研究中的技术方案、 设备方案、工程方案等，还可以是建设项目的工程设计方\n案、施工阶段的各种技术措施和方案，如施工工艺方案、安全防护措施、环境保护措\n施，以及项目运营阶段的生产方案、设备更新方案、技术改造方案、节能方案等。\n1. 经济效果评价的分类\n经济效果评价的内容及侧重点应根据方案的性质、目标、投资者、 财务主体以及\n方案对经济与社会的影响程度等具体情况确定，一般包括财务评价(也称财务分析)和\n经济分析两个方面。\n财务评价是在国家现行财税制度和价格体系下，从拟建项目的角度出发，计算项\n目范围内的财务效益和费用，分析项目的盈利能力和偿债能力，评价项目在财务上的可\n行性。 对于经营性的方案，财务分析可通过编制财务分析报表，计算财务指标，分析项\n目的盈利能力、偿债能力和财务生存能力 判断财务可接受性，明确项目对财务主体及\n投资者的价值贡献，为项目决策提供依据。 对于非经营性项目，财务分析应主要分析财\n务生存能力。\n经济分析是在合理配置资源的前提下，从国家经济整体利益的角度出发，计算拟建\n项目对国民经济的贡献，分析项目的经济效率、效果和对社会的影响，评价项目在宏观经\n济上的合理性。 结合一级建造师执业的范围和特点，本节主要介绍方案财务评价的内容。\n2. 财务评价的内容\n方案财务评价的内容主要侧重于盈利能力、偿债能力以及财务可持续能力三方面\n的评价分析。\n才)盈利能力分析\n方案盈利能力分析重点是现金流分析，通过相关财务报表，计算方案的财务内部\n收益率、 财务净现值等指标，判断方案盈利能力大小。 财务收入是构成方案...',
+    memory: '要点：经济效果评价是指采用科学的分析方法，对拟建项目计算期内的各种方案的财务 | 多选题，逐一验证各选项。',
+    explanation: '建设投资借款、偿还债务本金属于筹资活动产生的现金流量，故AD错误。'
+  },
+  {
+    type: 'multi',
+    question: '下列财务计划现金流量表的项目中属于筹资活动现金流量的有（ ）。',
+    options: ["建设投资借款", "补贴收入", "流动资金借款", "支付股利", "维持运营投资"],
+    answer: [0, 2, 3],
+    page: 'p.109-131',
+    knowledge: '账损失处理后又收回的应收款项、 债务重组收入、 补贴收入、 违约金收入、 汇兑收\n益等。\n货币形式的收入，包括现金、存款、应收账款、应收票据、 准备持有至到期的债\n券投资以及债务的豁免等。 非货币形式的收入，包括固定资产、生物资产、无形资产、\n股权投资、 存货、不准备持有至到期的债券投资、 劳务以及有关权益等。 企业以非货币\n形式取得的收入，应当按照公允价值确定收入额。\n收入总额中，下列收入为不征税收入:\n(1)财政拨款，各级人民政府对纳入预算管理的事业单位、社会团体等组织拨付\n的财政资金，但国务院和国务院财政、税务主管部门另有规定的除外。\n( 2 )依法收取并纳入财政管理的行政事业性收费、 政府性基金。 行政事业性收费，\n是指依照法律法规等有关规定，按照国务院规定程序批准，在实施社会公共管理，以及\n在向公民、法人或者其他组织提供特定公共服务过程中，向特定对象收取并纳入财政管\n理的费用。 政府性基金，是指企业依照法律、行政法规等有关规定，代政府收取的具有\n专项用途的财政资金。\n( 3 )国务院规定的其他不征税收入，企业取得的，由国务院财政、税务主管部门\n规定专项用途并经国务院批准的财政性资金。\n2. 扣除\n在计算企业所得税应纳税所得额时，可扣除的项目需符合税法规定的合理性、相\n关性及配比原则，确保与取得收入直接相关且支出必要。\n( 1 )企业实际发生的与取得收入有关的、合理的支出，包括成本、费用、税金、损\n失和其他支出，准予在计算应纳税所得额时扣除。\n①成本类扣除项目\na. 主营业务成本。 销售商品、提供劳务、转让资产等主营业务直接相关的成本，如\n原材料采购成本、商品销售成本、劳务成本等。\nb. 其他业务成本。 除主营业务外的其他经营活动成本，如材料销售成本、 出租固\n定资产折旧、无形资产摊销等。\n②费用类扣除项目\na. 税金及附加。 企业缴纳的消费税、城市维护建设税、资源...',
+    memory: '要点：账损失处理后又收回的应收款项、 债务重组收入、 补贴收入、 违约金收入、 汇兑收 | 多选题，逐一验证各选项。',
+    explanation: '建设投资借款（A项）、流动资金借款（C项）都属于筹资活动的现金流量。补贴收入（B 项）属于经营活动现金流量。维持运营投资（E项）属于资本金现金流量表中。所以本题选择ACD。'
+  },
+  {
+    type: 'single',
+    question: '某建筑企业的现金流量表中，承包工程产生的现金流量属于（ ）产生的现金流量。',
+    options: ["投资活动", "资产处置活动", "经营活动", "筹资活动"],
+    answer: [2],
+    page: 'p.109-131',
+    knowledge: '现金流量表的内容应当包括经营活动、投资活动和筹资活动产生的现金流量，分\n别按照现金流入和现金流出总额列报 但是以下三类现金流量可以按照净额列报:\n\n122 第2篇工程财务\n①代客户收取或支付的现金;②周转快、金额大、期限短项目的现金流入和现金流\n出;③金融企业的有关项目，包括短期贷款发放与收回的贷款本金、活期存款的吸收\n与支付、同业存款和存放同业款项的存取、向其他金融企业拆借资金以及证券的买入与\n卖出等。\n经营活动是指企业投资活动和筹资活动以外的所有交易和事项，一般采用直接法，\n即通过现金收入和现金支出的主要类别列示经营活动的现金流量，应当单独列示反映下\n列信息的项目:①销售商品、提供劳务收到的现金; ②收到的税费返还; ③收到其他\n与经营活动有关的现金; ④购买商品、接受劳务支付的现金; ⑤支付给职工以及为职\n工支付的现金;⑥支付的各项税费;⑦支付的其他与经营活动有关的现金。\n投资活动是指企业长期资产的购建和不包括在现金等价物范围内的投资及其处置\n活动。 其产生的现金流量至少应当单独列示反映下列信息的项目:①收回投资收到的\n现金;②取得投资收益收到的现金; ③ 处置固定资产、无形资产和其他长期资产收回\n的现金净额; ④ 处置子公司及其他营业单位收到的现金净额; ⑤ 收到其他与投资活动\n有关的现金;⑥购建固定资产、无形资产和其他长期资产支付的现金;⑦投资支付的\n现金;③取得子公司及其他营业单位支付的现金净额; ⑨支付其他与投资活动有关的\n现金。\n筹资活动是指导致企业资本及债务规模和构成发生变化的活动，其产生的现金流\n量至少应当单独列示反映下列信息的项目:①吸收投资收到的现金;②取得借款收到\n的现金;③收到的其他与筹资活动有关的现金; ④偿还债务支付的现金; ⑤ 分配股\n利、 利润或偿付利息支付的现金;⑥支付的其他与筹资活动有关的现金。\n( 2 )现金流量表的作用\n① 现金流...',
+    memory: '要点：现金流量表的内容应当包括经营活动、投资活动和筹资活动产生的现金流量，分',
+    explanation: '施工企业承包工程产生的现金流量属于经营活动产生的现金流量，所以本题选择C。'
+  },
+  {
+    type: 'single',
+    question: '根据现行《企业会计准则》，下列资产中属于现金流量表中现金等价物的是（ ）。',
+    options: ["应收账款", "存贷", "银行承兑汇票", "可流通的股票"],
+    answer: [2],
+    page: 'p.109-131',
+    knowledge: '货币形式的收入，包括现金、存款、应收账款、应收票据、 准备持有至到期的债\n券投资以及债务的豁免等。 非货币形式的收入，包括固定资产、生物资产、无形资产、\n股权投资、 存货、不准备持有至到期的债券投资、 劳务以及有关权益等。 企业以非货币\n形式取得的收入，应当按照公允价值确定收入额。\n收入总额中，下列收入为不征税收入:\n(1)财政拨款，各级人民政府对纳入预算管理的事业单位、社会团体等组织拨付\n的财政资金，但国务院和国务院财政、税务主管部门另有规定的除外。\n( 2 )依法收取并纳入财政管理的行政事业性收费、 政府性基金。 行政事业性收费，\n是指依照法律法规等有关规定，按照国务院规定程序批准，在实施社会公共管理，以及\n在向公民、法人或者其他组织提供特定公共服务过程中，向特定对象收取并纳入财政管\n理的费用。 政府性基金，是指企业依照法律、行政法规等有关规定，代政府收取的具有\n专项用途的财政资金。\n( 3 )国务院规定的其他不征税收入，企业取得的，由国务院财政、税务主管部门\n规定专项用途并经国务院批准的财政性资金。\n2. 扣除\n在计算企业所得税应纳税所得额时，可扣除的项目需符合税法规定的合理性、相\n关性及配比原则，确保与取得收入直接相关且支出必要。\n( 1 )企业实际发生的与取得收入有关的、合理的支出，包括成本、费用、税金、损\n失和其他支出，准予在计算应纳税所得额时扣除。\n①成本类扣除项目\na. 主营业务成本。 销售商品、提供劳务、转让资产等主营业务直接相关的成本，如\n原材料采购成本、商品销售成本、劳务成本等。\nb. 其他业务成本。 除主营业务外的其他经营活动成本，如材料销售成本、 出租固\n定资产折旧、无形资产摊销等。\n②费用类扣除项目\na. 税金及附加。 企业缴纳的消费税、城市维护建设税、资源税、教育费附加、房产\n税、车船税、城镇土地使用税、印花税等。\nb.销售费用。 与销售商品或...',
+    memory: '要点：货币形式的收入，包括现金、存款、应收账款、应收票据、 准备持有至到期的债',
+    explanation: '通常从购买日起三个月到期或清偿的国库券、货币市场基金、可转换定期存单、商业本票 及银行承兑汇票等都可列为现金等价物。所以本题选择C。'
+  },
+  {
+    type: 'single',
+    question: '根据《企业会计准则》，关于财务报表列报要求的说法，正确的是（ ）。',
+    options: ["应以持续经营作为会计确认、计量和编制会计报表的基础", "所有财务报表均应按照权责发生制编制", "计入当期利润的利得和损失项目的金额应以抵消后的净额列报", "重要项目单独列报，仅以项目金额大小为标准判断其重要性"],
+    answer: [0],
+    page: 'p.109-131',
+    knowledge: '(4 )重要项目单独列报。\n性质或功能不同的项目，应当在财务报表中单独列报，但不具有重要性的项目除\n外。 重要性是指在合理预期下，财务报表某项目的省略或错报会影响使用者据此作出经\n济决策的，该项目具有重要性。 重要性应当根据企业所处的具体环境，从项目的性质和\n金额两方面予以判断，且对各项目重要性的判断标准一经确定，不得随意变更。 判断项\n目性质的重要性，应当考虑该项目在性质上是否属于企业日常活动、是否显著影响企业\n的财务状况、经营成果和现金流量等因素;判断项目金额大小的重要性，应当考虑该项\n目金额占资产总额、负债总额、 所有者权益总额等直接相关项目金额的比重或所属报表\n单列项目金额的比重。\n( 5 )报表列示项目不应相互抵销。\n财务报表中的资产项目和负债项目的金额、收入项目和费用项目的金额、直接计\n入当期利润的利得项目和损失项目的金额不得相互抵销，但其他会计准则另有规定的除\n外。 但一组类似交易形成的利得和损失应当以净额列示，资产或负债项目按扣除备抵项\n目后的净额列示，非日常活动产生的利得和损失，以同一交易形成的收益扣减相关费用\n后的净额列示更能反映交易实质的，这三种情形不属于抵销。\n( 6 )当期报表列报项目与上期报表列报项目应当具有可比性。\n当期财务报表的列报，至少应当提供所有列报项目上一个可比会计期间的比较数\n据，以及与理解当期财务报表相关的说明，但其他会计准则另有规定的除外。 财务报表\n的列报项目发生变更的，应当至少对可比期间的数据按照当期的列报要求进行调整，并',
+    memory: '要点：(4 )重要项目单独列报。',
+    explanation: 'A选项正确，企业应以持续经营为会计确认、计量和编制会计报表的基础。 B选项错误，除现金流量表按照收付实现制编制外，企业应当按照权责发生制编制其他财务报表。 C选项错误，财务报表项目应当以总额列报，资产和负债、收入和费用、直接计入当期利润的利得和 损失项目的金额不能相互抵消，即不得以净额列报，除非会计准则另有规定。 D选项错误，重要性应当根据企业所处环境，从项目的性质和金额大小两方面予以判断。'
+  },
+  {
+    type: 'multi',
+    question: '下列财务分析指标中，属于偿债能力的指标的有（ ）。',
+    options: ["偿债备付率", "利息备付率", "权益乘数", "总资产周转率", "资本积累率"],
+    answer: [0, 1, 2],
+    page: 'p.109-131',
+    knowledge: '指标包括利息备付率、偿债备付率和资产负债率等。\n3) 财务可持续能力分析\n财务可持续能力分析也称财务生存能力分析，是在方案的财务计划现金流量表基础\n上，综合考察方案计算期内各年度的投资活动、融资活动和经营活动所产生的各项现金流\n入和流出，计算净现金流量和累计盈余资金，判断方案是否有足够的净现金流量维持其\n正常运营，对于在经营期出现经营净现金流量不足的方案，应研究提出现金流接续方案。',
+    memory: '要点：指标包括利息备付率、偿债备付率和资产负债率等。 | 多选题，逐一验证各选项。',
+    explanation: 'D选项属于营运能力比率；E选项属于发展能力比率。 12.某企业2026年3月1日，经财务核算，现有总资产1000万元，负债350万元，所有者权益650万元， 该企业2025年度收入总额210万元，2025年度费用160万元，现经财务部门计算，权益乘数为（ ）。 A．0.35 B．0.54 C．1.54 D．1.00 13.某企业2025年度向银行借款，当年应付银行利息为20万元，企业运营状态良好，当年净利润750 万元，所得税250万元，经企业财务部门统计，当年企业用于生产的成本费用为170万元，则企业当年计 算的利息备付率应为（ ）。 A．51 B．48 C．49 D．50'
+  },
+  {
+    type: 'single',
+    question: '关于偿债备付率的说法，正确的是（ ）。',
+    options: ["偿债备付率大于1，说明偿付债务本息的能力不足", "偿债备付率从付息资金来源的角度反映企业偿付债务利息的能力", "偿债备付率是还本付息的资金与当期应还本金额的比值", "偿债备付率应在借款偿还期内分年计算"],
+    answer: [3],
+    page: 'p.109-131',
+    knowledge: '9.1.3 税后利润的分配\n1. 税后利润的分配原则\n( 1 )依法分配原则。 企业利润分配的对象是企业缴纳所得税后的净利润，这些利\n润是企业的权益，企业有权自主分配。 国家有关法律、 法规对企业利润分配的基本原\n则、一般次序和重大比例也作了较为明确的规定， 其目的是保障企业利润分配的有序进\n行，维护企业和所有者、债权人以及职工的合法权益，促使企业增加积累，增强风险防\n范能力。\n(2)资本保全原则。 企业在分配中不能侵蚀资本。 利润的分配是对经营中资本增\n值额的分配，不是对资本金的返还。 一般情况下，企业如果存在尚未弥补的亏损，应首',
+    memory: '要点：1. 税后利润的分配原则',
+    explanation: '偿债备付率低，说明偿付债务本息的资金不充足，偿债风险大。正常情况偿债备付率应当 大于1，A错误；偿债备付率是从偿债资金来源的充裕性角度反映偿付债务本息的能力，是指在技术方案 借款偿还期内，各年可用于还本付息的资金与当期应还本付息金额的比值。B、C错误；故选D。'
+  },
+  {
+    type: 'multi',
+    question: '根据我国现行财税制度，可以用来偿还贷款的资金来源有（ ）。',
+    options: ["固定资产折旧费", "无形资产摊销费", "未分配利润", "维持运营投资", "减免的营业税金"],
+    answer: [0, 1, 2, 4],
+    page: 'p.109-131',
+    knowledge: '(4 )在计算应纳税所得额时，企业按照规定计算的无形资产摊销费用，准予扣除。\n但下列无形资产不得计算摊销费用扣除:\n①自行开发的支出己在计算应纳税所得额时扣除的无形资产;\n②自创商誉;\n③与经营活动无关的无形资产;\n④其他不得计算摊销费用扣除的无形资产。\n( 5 )在计算应纳税所得额时，企业发生的下列支出作为长期待摊费用，按照规定\n摊销的，准予扣除:\n①已足额提取折旧的固定资产的改建支出;\n②租入固定资产的改建支出;\n③固定资产的大修理支出;\n④其他应当作为长期待摊费用的支出。\n\n才16 第2篇工程财务\n( 6 )企业对外投资期间，投资资产的成本在计算应纳税所得额时不得扣除。\n(7)企业使用或者销售存货，按照规定计算的存货成本，准予在计算应纳税所得\n额时扣除。\n( 8 )企业转让资产，该项资产的净值，准予在计算应纳税所得额时扣除。\n( 9 )企业在汇总计算缴纳企业所得税时，其境外营业机构的亏损不得抵减境内营\n业机构的盈利。\n( 10 )企业纳税年度发生的亏损，准予向以后年度结转，用以后年度的所得弥补，\n但结转年限最长不得超过 5 年。\n3. 应纳税额\n(1)企业的应纳税所得额乘以适用税率，减除依照《企业所得税法》关于税收优\n惠的规定减免和抵免的税额后的余额，为应纳税额。\n( 2 )企业取得的下列所得已在境外缴纳的所得税税额，可以从其当期应纳税额中\n抵免，抵免限额为该项所得依照 《企业所得税法》规定计算的应纳税额;超过抵免限\n额的部分，可以在以后 5 个年度内，用每年度抵免限额抵免当年应抵税额后的余额进行\n抵补:\n①居民企业来源于中国境外的应税所得;\n②非居民企业在中国境内设立机构、场所，取得发生在中国境外但与该机构、场\n所有实际联系的应税所得。\n( 3 )居民企业从其直接或者间接控制的外国企业分得的来源于中国境外的股息、红\n利等权益性投资收益，外国企业在境外实际缴纳的所得税...',
+    memory: '要点：(4 )在计算应纳税所得额时，企业按照规定计算的无形资产摊销费用，准予扣除。 | 多选题，逐一验证各选项。',
+    explanation: '根据国家现行财税制度的规定，偿还贷款的资金来源主要包括可用于归还借款的利润、固 定资产折旧、无形资产及其他资产摊销费和其他还款资金来源，其他还款资金里面有减免的营业税金。 所以本题选择ABCE。'
+  },
+  {
+    type: 'single',
+    question: '某企业2025年末的流动资产构成为：货币资金950万元，存货80万元，交易性金融资产120万元， 应收账款150万元，其他应收款250万元，流动负债为320万元，该企业2025年末的速动比率是（ ）。',
+    options: ["1.50", "4.59", "2.34", "3.24"],
+    answer: [1],
+    page: 'p.109-131',
+    knowledge: '货币形式的收入，包括现金、存款、应收账款、应收票据、 准备持有至到期的债\n券投资以及债务的豁免等。 非货币形式的收入，包括固定资产、生物资产、无形资产、\n股权投资、 存货、不准备持有至到期的债券投资、 劳务以及有关权益等。 企业以非货币\n形式取得的收入，应当按照公允价值确定收入额。\n收入总额中，下列收入为不征税收入:\n(1)财政拨款，各级人民政府对纳入预算管理的事业单位、社会团体等组织拨付\n的财政资金，但国务院和国务院财政、税务主管部门另有规定的除外。\n( 2 )依法收取并纳入财政管理的行政事业性收费、 政府性基金。 行政事业性收费，\n是指依照法律法规等有关规定，按照国务院规定程序批准，在实施社会公共管理，以及\n在向公民、法人或者其他组织提供特定公共服务过程中，向特定对象收取并纳入财政管\n理的费用。 政府性基金，是指企业依照法律、行政法规等有关规定，代政府收取的具有\n专项用途的财政资金。\n( 3 )国务院规定的其他不征税收入，企业取得的，由国务院财政、税务主管部门\n规定专项用途并经国务院批准的财政性资金。\n2. 扣除\n在计算企业所得税应纳税所得额时，可扣除的项目需符合税法规定的合理性、相\n关性及配比原则，确保与取得收入直接相关且支出必要。\n( 1 )企业实际发生的与取得收入有关的、合理的支出，包括成本、费用、税金、损\n失和其他支出，准予在计算应纳税所得额时扣除。\n①成本类扣除项目\na. 主营业务成本。 销售商品、提供劳务、转让资产等主营业务直接相关的成本，如\n原材料采购成本、商品销售成本、劳务成本等。\nb. 其他业务成本。 除主营业务外的其他经营活动成本，如材料销售成本、 出租固\n定资产折旧、无形资产摊销等。\n②费用类扣除项目\na. 税金及附加。 企业缴纳的消费税、城市维护建设税、资源税、教育费附加、房产\n税、车船税、城镇土地使用税、印花税等。\nb.销售费用。 与销售商品或...',
+    memory: '重点：货币形式的收入，包括现金、存款、应收账款、应收票据、 准备持有至到期的债',
+    explanation: '速动比率=速动资产/流动负债，而速动资产在本题中除存货和流动负债外均为速动资产。 即950+120+150+250=1470，故速动比率为，1470/320≈4.59。'
+  },
+  {
+    type: 'single',
+    question: '某企业上年初所有者权益总额为300万元，年末所有者权益相对年初减少20万元。本年末所有者 权益总额为380万元，则该企业本年度的资本积累率为（ ）。',
+    options: ["30.00%", "32.42%", "35.71%Kimmy好帅", "33.00%"],
+    answer: [2],
+    page: 'p.109-131',
+    knowledge: '9.1.3 税后利润的分配\n1. 税后利润的分配原则\n( 1 )依法分配原则。 企业利润分配的对象是企业缴纳所得税后的净利润，这些利\n润是企业的权益，企业有权自主分配。 国家有关法律、 法规对企业利润分配的基本原\n则、一般次序和重大比例也作了较为明确的规定， 其目的是保障企业利润分配的有序进\n行，维护企业和所有者、债权人以及职工的合法权益，促使企业增加积累，增强风险防\n范能力。\n(2)资本保全原则。 企业在分配中不能侵蚀资本。 利润的分配是对经营中资本增\n值额的分配，不是对资本金的返还。 一般情况下，企业如果存在尚未弥补的亏损，应首',
+    memory: '重点：1. 税后利润的分配原则',
+    explanation: '上年末所有者权益=300-20=280万元，本年末所有者权益总额为380万元，则本年度的资本 积累率=本年所有者权益增长额/年初所有者权益=（380-280）/280≈35.71%。'
+  },
+  {
+    type: 'single',
+    question: '某企业年初资产总额为500万元，年末资产总额为540万元，当年总收入为900万元，其中营业收 入为832万元，则该企业一年中总资产周转率为（ ）次。',
+    options: ["1.80", "1.73", "1.60", "1.54"],
+    answer: [2],
+    page: 'p.109-131',
+    knowledge: '收入总额中，下列收入为不征税收入:\n(1)财政拨款，各级人民政府对纳入预算管理的事业单位、社会团体等组织拨付\n的财政资金，但国务院和国务院财政、税务主管部门另有规定的除外。\n( 2 )依法收取并纳入财政管理的行政事业性收费、 政府性基金。 行政事业性收费，\n是指依照法律法规等有关规定，按照国务院规定程序批准，在实施社会公共管理，以及\n在向公民、法人或者其他组织提供特定公共服务过程中，向特定对象收取并纳入财政管\n理的费用。 政府性基金，是指企业依照法律、行政法规等有关规定，代政府收取的具有\n专项用途的财政资金。\n( 3 )国务院规定的其他不征税收入，企业取得的，由国务院财政、税务主管部门\n规定专项用途并经国务院批准的财政性资金。\n2. 扣除\n在计算企业所得税应纳税所得额时，可扣除的项目需符合税法规定的合理性、相\n关性及配比原则，确保与取得收入直接相关且支出必要。\n( 1 )企业实际发生的与取得收入有关的、合理的支出，包括成本、费用、税金、损\n失和其他支出，准予在计算应纳税所得额时扣除。\n①成本类扣除项目\na. 主营业务成本。 销售商品、提供劳务、转让资产等主营业务直接相关的成本，如\n原材料采购成本、商品销售成本、劳务成本等。\nb. 其他业务成本。 除主营业务外的其他经营活动成本，如材料销售成本、 出租固\n定资产折旧、无形资产摊销等。\n②费用类扣除项目\na. 税金及附加。 企业缴纳的消费税、城市维护建设税、资源税、教育费附加、房产\n税、车船税、城镇土地使用税、印花税等。\nb.销售费用。 与销售商品或提供劳务直接相关的费用，如广告费、业务宣传费、运\n输费、装卸费、包装费、展览费、销售佣金等。\n广告费和业务宣传费，不超过当年销售(营业)收入 15% 的部分可扣除(化妆品\n制造、医药制造、饮料制造企业为 30%; 烟草企业不得扣除)。\n销售佣金，需符合合同约定且以转账方式支付，以非现...',
+    memory: '重点：收入总额中，下列收入为不征税收入:',
+    explanation: '总资产周转率=营业收入/资产总额=营业收入/[（期初资产总额+期末资产总额）/2] =832/[（500+540）/2]=1.6。所以本题选择C。'
+  },
+  {
+    type: 'multi',
+    question: '下列财务指标中，数值越大则表示企业销售能力越强的指标是（ ）。',
+    options: ["流动比率", "净资产收益率", "总资产周转率", "资产负债率"],
+    answer: [2, 3, 0],
+    page: 'p.109-131',
+    knowledge: '指标包括利息备付率、偿债备付率和资产负债率等。\n3) 财务可持续能力分析\n财务可持续能力分析也称财务生存能力分析，是在方案的财务计划现金流量表基础\n上，综合考察方案计算期内各年度的投资活动、融资活动和经营活动所产生的各项现金流\n入和流出，计算净现金流量和累计盈余资金，判断方案是否有足够的净现金流量维持其\n正常运营，对于在经营期出现经营净现金流量不足的方案，应研究提出现金流接续方案。',
+    memory: '要点：指标包括利息备付率、偿债备付率和资产负债率等。 | 多选题，逐一验证各选项。',
+    explanation: '在反映营运能力的指标中，总资产周转率表明一年中总资产周转的次数，或者说明每1元总 资产支持的主营业务收入；该周转率越高，反映企业销售（营运）能力越强。所以本题选择C。 20.某企业2016年实现净利润为1000万元，销售收入为10000万元，总资产周转率为0.8，权益乘数为'
+  },
+  {
+    type: 'single',
+    question: '5，不考虑其他因素，用杜邦财务分析体系计算的净资产收益率是（ ）。',
+    options: ["100%", "15%", "12%", "10%"],
+    answer: [2],
+    page: 'p.109-131',
+    knowledge: '差异时需要计算综合资金成本，在不考虑其他因素的情况下，通常选择综合资金成本最\n低的方案。\n11.4\n资本结构分析\n1.4.1 影响资本结构的因素\n1. 资本结构的概念\n资本结构是指企业(或项目筹资方案中)各种长期资本来源的构成及其比例关系。\n通常情况下，企业的资本由长期债务资本和权益资本构成，因此资本结构指的是长期债\n务资本和权益资本的构成及其比例关系，不包括短期负债。 因为短期负债的需要量和筹\n集是经常变化的，且在整个资本总量中所占的比重不稳定，因此不列入资本结构的管理\n范畴，而作为营运资本管理。\n2. 影晌资本结构的主要因素\n影响资本结构的因素较为复杂，大体可以分为外部因素和内部因素。 外部因素通\n常有税率、汇率、资本市场、行业特征;内部因素通常有营业收入、成长性、盈利能\n力、管理层风险偏好、股权结构以及财务灵活性等。 一般而言，现金流量波动大的企业\n比现金流量稳定的类似企业负债水平低;成长性好的企业比成长性差的类似企业负债水\n平低;盈利能力强的企业比盈利能力低的类似负债水平低;财务灵活性大的企业比财务\n灵活性小的类似企业负债能力强。',
+    memory: '要点：差异时需要计算综合资金成本，在不考虑其他因素的情况下，通常选择综合资金成本最',
+    explanation: '在杜邦财务分析体系里，权益净利率是核心指标。权益净利率是以总资产净利率和权益乘 数为两个方面进行计算，本题给出净利润为1000万元，营业收入为10000万元，故营业净利率 =1000/10000=0.1，营业净利率×总资产周转率=总资产净利率，即0.1×0.8=0.08，总资产净利率×权益 乘数=权益净利率，即。0.08×1.5=0.12，即12%，所以本题选择C。'
+  },
+  {
+    type: 'multi',
+    question: '关于项目融资特点的说法，正确的有（ ）。',
+    options: ["项目出现问题，项目贷款人可以追索借款人除该项目以外的任何形式的资产", "项目融资是一种需进入项目投资者资产负债表的贷款形式", "通常会增加贷款人对投资者资信的依赖程度Kimmy好帅", "项目融资是以项目为主体的融资活动", "在项目初始阶段应合理分配全寿命周期中的风险"],
+    answer: [3, 4],
+    page: 'p.133-155',
+    knowledge: '11.1.1 企业筹资\n企业筹资，又称公司筹资，是以现有企业为基础筹资并进行项目的建设，无论项\n目建成之前还是建成之后 都不会出现新的独立法人。 企业筹资按照资金筹集渠道的不\n同又可分为内源筹资和外源筹资。\n内源筹资是指企业从企业内部筹集资金，外源筹资则是指从企业外部获取资金。\n通常单纯采用内源筹资方式很难满足筹资需求，从风险角度，完全依赖内源筹资不符合\n资本市场规则，因此外源筹资同样成为筹资的主要方式。 外源筹资又可分为直接筹资和\n间接筹资。\n1. 内源筹资\n企业内源筹资资金来源主要包括企业自有资金、应付息税以及未使用或者未分配\n专项基金。 其中，自有资金主要包括留存收益、应收账款以及闲置资产变卖等;未使用\n或未分配的专项基金主要包括更新改造基金、生产发展基金以及职工福利基金等。 内游、\n筹资由于源自企业内部，因此不会发生筹资费用，具有明显的成本优势，同时内源筹资\n还具有效率优势，能够有效降低时间成本。\n2. 外源筹资\n企业外源筹资渠道主要包括权益筹资、债务筹资以及海合筹资。 其中，权益筹资\n包括普通股筹资和优先股筹资，权益筹资形成企业所有者权益，将对企业股权结构产生\n不同程度的影响，甚至影响原有股东对企业的控制权;债务筹资包括借款筹资和债券筹\n资，筹资后企业需按时偿付本金和利息，企业的资本结构可能产生较大的变化，企业负\n债率的上升会影响企业的财务风险;混合筹资主要包括可转换债券和认股权证，混合筹\n资是同时兼备权益筹资和负债筹资特征的特殊筹资工具。\n直接筹资方式是指筹资主体不通过银行等金融中介机构而从资本市场筹集资金，\n比如发行股票和企业债券筹资。 在市场经济条件下，间接筹资方式是指筹资主体通过银\n行等金融中介机构向资金提供者间接筹资，比如向商业银行申请贷款、委托信托公司进\n行证券化筹资等。\n\n134 第2篇工程财务\n11.1.2\n项目融资\n从广义上讲，凡是为了建设一个新...',
+    memory: '要点：企业筹资，又称公司筹资，是以现有企业为基础筹资并进行项目的建设，无论项 | 多选题，逐一验证各选项。',
+    explanation: 'A错误；项目出现任何问题，贷款人均不能追索到项目借款人除该项目资产、现金流量以及 政府承诺义务之外的任何形式的资产。B错误；项目融资是一种在资产负债表之外的融资。C错误；提高 项目的债务承受能力，减少贷款人对投资者资信和其他资产的依赖程度。'
+  },
+  {
+    type: 'multi',
+    question: '企业作为筹资主体时，内源筹资资金的来源有（ ）。',
+    options: ["留存收益", "债券筹资", "优先股筹资", "普通股筹资", "应收账款"],
+    answer: [0, 4],
+    page: 'p.133-155',
+    knowledge: '( 3 )长期债券筹资的特点\n与其他长期负债筹资方式相比，发行长期债券的突出优点在于筹资规模大、债券\n发行对象范围广、市场容量较大，可以筹集到的资金数量相对较多，具有长期性和稳定\n性，债券的期限可以较长且债券投资者不能在债券到期前向企业索取本金，但是，这种\n筹资方式的缺点是发行成本高、信息披露成本高、限制条件多。',
+    memory: '要点：( 3 )长期债券筹资的特点 | 多选题，逐一验证各选项。',
+    explanation: '企业内源筹资资金来源主要包括企业自有资金、应付息税以及未使用或者未分配专项基 金。其中，自有资金主要包括留存收益、应收账款以及闲置资产变卖等；未使用或未分配的专项基金主 要包括更新改造基金、生产发展基金以及职工福利基金等。BCD是外源筹资资金来源。所以本题选择AE。'
+  },
+  {
+    type: 'single',
+    question: '某借款企业获得银行一年的周转信贷额1200万元，承诺费费率1%，在借款年度内使用了800万元， 该企业应向银行支付的承诺费为（ ）万元。',
+    options: ["1", "2", "4", "3"],
+    answer: [2],
+    page: 'p.133-155',
+    knowledge: '【例 12.4-2】甲企业向银行申请一年的周转信贷额度为 2000 万元，承诺费费率为\n0.5%。\n甲企业在借款年度内使用了 1200 万元短期借款，则甲企业应向银行支付的承诺费\n为( 2000一1200) XO.5% = 4 万元，这是银行向甲企业提供贷款的附加条件。\n【例 12.4-3】甲企业向银行申请 2000 万元的贷款，期限 1 年，年利率 6%，银行要\n求维持限额 10% 的补偿性余额。 此时，甲企业实际可动用的借款是 1800 万元，但需要\n\n第才2章营运资金管理 155\n按 2000 万元支付银行利息，因此该项借款的有效年利率则为:\n2000X6%-;.-1800 = 6.67%\n2) 短期借款利率及其支付方法的比较\n短期借款的利率多种多样，利息支付方法亦不一，银行一般根据借款企业的情况\n确定。\n(1)借款利率\n借款利率分为优惠利率、浮动优惠利率和非优惠利率。优惠利率是银行向财务状\n况好的企业贷款时收取的名义利率，为贷款利率的最低限。浮动优惠利率是一种随市场\n条件的变化而随时调整的优惠利率。非优惠利率是银行贷款给一般企业时收取的高于优\n惠利率的利率，这种非优惠利率经常在优惠利率基础上加一定的百分比。\n( 2 )借款利息的支付方法\n一般借款企业可以有以下三种方法支付银行贷款利息:\n①收款法。收款法是在借款到期时向银行支付利息的方法。银行向工商企业发放\n的贷款大多采用这种方法收息。\n②贴现法。贴现法是银行向企业发放贷款时，先从本金中扣除利息部分，而到期\n时借款企业则要偿还贷款全部本金的一种计息方法。采用这种方法，企业可利用的贷款\n额只有本金减去利息部分后的差额，因此贷款的实际利率高于名义利率。\n【例 12.4-4】某企业从银行取得借款 120 万元，期限 1 年，年利率(即名义利率)\n=\n为 6%，利息额为 120X6% 7.2 万元;\n=\n按照贴现法付息，企业...',
+    memory: '重点：【例 12.4-2】甲企业向银行申请一年的周转信贷额度为 2000 万元，承诺费费率为',
+    explanation: '（1200-800）×1%=4万元。'
+  },
+  {
+    type: 'single',
+    question: '某施工企业在经营过程中，同时发行可转换债券和认股权证，该筹资方式属于（ ）。',
+    options: ["内源筹资", "权益筹资", "混合筹资", "债务筹资"],
+    answer: [2],
+    page: 'p.133-155',
+    knowledge: '11.4.2 资本结构决策的分析方法\n长期债务与权益资本的组合形成了企业的资本结构。 债务筹资虽然可以实现抵税\n收益，但是在增加债务的同时也会加大企业的财务风险，并最终由企业的所有者承担风\n险的成本。 因此，企业资本结构决策的主要内容是权衡债务的收益和风险，实现合理的\n目标资本结构，从而实现企业价值最大化。 而资本结构决策则是在若干可行的资本结构\n方案中选取最佳资本结构，因此在财务决策中有极其重要的地位。\n资本结构决策常用的分析方法有资金成本比较法、每股收益无差别点法和企业价\n值比较法。\n1. 资金成本比较法\n资金成本比较法，是指在不考虑各种筹资方式在数量与比例上的约束以及财务风\n险差异时，通过测算不同资本结构方案的综合资金成本，从而选择综合资金成本最低的\n方案，确定为相对较优的资本结构。\n【例 11.4一1】某企业为了扩大规模，筹资金额为 10000万元，现有两个筹资方案可',
+    memory: '要点：长期债务与权益资本的组合形成了企业的资本结构。 债务筹资虽然可以实现抵税',
+    explanation: '混合筹资是同时兼具权益筹资和债务筹资特征的特殊筹资工具，主要包括可转换债券和认 股权证，故本题选C。 5.下列筹资方式中，属于商业信用形式的有（ ）。 A．应付票据 B．应付账款 C．抵押贷款 D．融资租赁 E．预收账款'
+  },
+  {
+    type: 'multi',
+    question: '',
+    options: [],
+    answer: [],
+    page: 'p.133-155',
+    knowledge: '11.1.1 企业筹资\n企业筹资，又称公司筹资，是以现有企业为基础筹资并进行项目的建设，无论项\n目建成之前还是建成之后 都不会出现新的独立法人。 企业筹资按照资金筹集渠道的不\n同又可分为内源筹资和外源筹资。\n内源筹资是指企业从企业内部筹集资金，外源筹资则是指从企业外部获取资金。\n通常单纯采用内源筹资方式很难满足筹资需求，从风险角度，完全依赖内源筹资不符合\n资本市场规则，因此外源筹资同样成为筹资的主要方式。 外源筹资又可分为直接筹资和\n间接筹资。\n1. 内源筹资\n企业内源筹资资金来源主要包括企业自有资金、应付息税以及未使用或者未分配\n专项基金。 其中，自有资金主要包括留存收益、应收账款以及闲置资产变卖等;未使用\n或未分配的专项基金主要包括更新改造基金、生产发展基金以及职工福利基金等。 内游、\n筹资由于源自企业内部，因此不会发生筹资费用，具有明显的成本优势，同时内源筹资\n还具有效率优势，能够有效降低时间成本。\n2. 外源筹资\n企业外源筹资渠道主要包括权益筹资、债务筹资以及海合筹资。 其中，权益筹资\n包括普通股筹资和优先股筹资，权益筹资形成企业所有者权益，将对企业股权结构产生\n不同程度的影响，甚至影响原有股东对企业的控制权;债务筹资包括借款筹资和债券筹\n资，筹资后企业需按时偿付本金和利息，企业的资本结构可能产生较大的变化，企业负\n债率的上升会影响企业的财务风险;混合筹资主要包括可转换债券和认股权证，混合筹\n资是同时兼备权益筹资和负债筹资特征的特殊筹资工具。\n直接筹资方式是指筹资主体不通过银行等金融中介机构而从资本市场筹集资金，\n比如发行股票和企业债券筹资。 在市场经济条件下，间接筹资方式是指筹资主体通过银\n行等金融中介机构向资金提供者间接筹资，比如向商业银行申请贷款、委托信托公司进\n行证券化筹资等。\n\n134 第2篇工程财务\n11.1.2\n项目融资\n从广义上讲，凡是为了建设一个新...',
+    memory: '要点：企业筹资，又称公司筹资，是以现有企业为基础筹资并进行项目的建设，无论项 | 多选题，逐一验证各选项。',
+    explanation: '商业信用的具体形式有应付账款、应付票据、预收账款等。所以本题选择ABE。'
+  },
+  {
+    type: 'single',
+    question: '某施工企业需要从银行借款200万元，期限1年，有甲、乙、丙、丁四家银行愿意提供贷款，年利 率为7%，但利息支付方式不同：甲要求采用贴现法；乙要求采用收款法；丙、丁均要求采用加息法，并 且丙要求12个月内等额还本利息，丁要求12个月内等额本金偿还，利息随各期的本金一起支付，其他贷 款条件都相同，则该企业借款应选择的银行是（ ）。',
+    options: ["甲", "丙", "乙", "丁"],
+    answer: [2],
+    page: 'p.133-155',
+    knowledge: '④借出资金期限的长短。 期限越长，不可预见因素越多，风险越大，利率就高;\n反之利率就低。\n⑤政府宏观调控政策。 政府通过信贷政策调控宏观经济，影响市场利率波动。\n⑥经济周期所处阶段。 在经济周期的扩张期利率上升，而在经济衰退期利率下降。\n这是由社会平均利润率、资金供求对比关系、 政府宏观调控政策综合决定的。 一般而\n言，经济扩张期，社会平均利润率水平上升，资金需求增加，会推动利率上升;反之，\n经济收缩期，会出现利润下降。',
+    memory: '名义利率vs有效利率：计息周期越短差异越大。 | 年金A：等间隔等额收付款。',
+    explanation: '收款法的实际利率等于名义利率，贴现法在发放贷款时，先扣除利息，到期偿还全部本 金，实际利率高于名义利率；加息法要求贷款分期等额偿还，实际利率约是2倍的名义利率。所以本题选 择C。'
+  },
+  {
+    type: 'multi',
+    question: '对筹资方而言，短期负债筹资的特点有（ ）。',
+    options: ["筹资速度快", "筹资风险高", "筹资难度大", "限制条件较多", "筹资成本较高"],
+    answer: [0, 1],
+    page: 'p.133-155',
+    knowledge: '11.2.1 短期筹资的特点和方式\n1. 短期负债筹资的特点\n短期筹资是指为满足企业临时性流动资金需要而进行的筹资活动，一般是在一年\n以内或超过一年的一个营业周期内到期，常用的方式是通过流动负债方式取得，因此，\n也称为流动负债筹资或短期负债筹资。\n与长期负债筹资方式相比，短期负债筹资通常具有如下特点:\n(1)筹资速度快，容易取得。 由于短期筹资的到期日短，债权人承担风险相对较\n低，一般不需要像长期筹资一样对筹资企业进行全面的财务调查，因此更容易筹集。\n(2 )筹资弹性好。 在筹集长期资金时资金提供方出于资金安全的考虑往往提出较多\n的限制条件，而短期筹资的限制条件相对较少，使得筹资方在资金的使用上更加灵活、\n富有弹性。\n( 3 )筹资成本较低。 由于短期筹资到期日短，债权人承担的风险也相对较低，因\n此一般短期筹资的利率低于长期负债。\n(4 )筹资风险高。 短期筹资需要在短期内偿还，因此要求筹资方要能在较短时间\n内拿出足够资金偿还债务，这对筹资方的资金营运提出了较高要求。 此外，短期筹资的\n\n138 第2篇工程财务\n利率通常波动较大，无法在较长时期内将筹资成本锁定在某个较低水平，因此有可能高\n于长期负债的利率水平。\n2. 短期负债筹资的方式\n短期负债筹资最常用的方式是商业信用和短期借款。\n1 )商业信用\n商业信用是指在商品交易中由于延期付款或预收货款所形成的企业间的借贷关系，\n以及企业内存在的非商品交易中产生的应付款项。 这种筹资方式在短期负债筹资中占有\n相当大的比重。\n(1)商业信用的具体形式\n商业信用的具体形式有应付账款、应付票据、预收账款、其他应付款项等。\n①应付账款。 应付账款是企业购买货物暂未付款而欠对方的账项，即卖方允许买\n方在购货后一定时期内支付货款的一种形式。 卖方利用这种方式促销，而对买方来说延\n期付款则等于向卖方借用资金购进商品，可以满足短期的资金需要。\n②...',
+    memory: '要点：1. 短期负债筹资的特点 | 多选题，逐一验证各选项。',
+    explanation: '短期负债筹资通常由如下特点：筹资速度快、筹资弹性好、筹资成本较低、筹资风险高。 所以本题选择AB。'
+  },
+  {
+    type: 'single',
+    question: '某建设企业年初从银行借款1000万元，期限5年，年利率为8%，每年末结息一次，到期一次还本， 企业所得税税率为25%。则该笔借款的年资金成本率为（ ）。',
+    options: ["1.60%", "8.00%", "8.24%", "6.00%"],
+    answer: [3],
+    page: 'p.133-155',
+    knowledge: '按年复利计息，每年末结息一次，到期一次还本，发行手续费率为 1%。 该企业适用的\n所得税率为 25%， 则这笔长期债券的资金成本率为:\n5000X (1一1%) -::>.1\';1/0\n个别资金成本一般用于比较和评价各种筹资方式。\n2. 综合资金成本\n综合资金成本是对各种个别资金成本进行加权平均而得的结果，因此，也称为加\n权平均资金成本。 它是指企业以个别资金成本为基数，以各种来源资本占全部资本的比\n重为权数计算以各种方式筹集的全部长期资金的总成本。综合资金成本率的计算公式为\n式( 11.3-3):\nKw =\'2， 乓~ (11.3-3)\n式中 Kw一一综合资金成本率;\nKj一一第j种个别资金成本;\nw;一一第j种个别资金占全部资金的比重。\n【例 11.3-2】甲企业现有长期资本总额为 10000 万元，其中长期借款 2000 万元，\n长期债券 5000 万元，普通股 3000 万元，各种长期资金成本率分别为 5%、 6% 和 10%。\n计算该企业的综合资金成本率。\n解答:综合资金成本率可按两步测算:\n第一步，计算各种长期资本占全部资本的比例。\n\n才44 第2篇工程财务\n长期借款资金比例= 2000-;-\'10000 x 100% = 20%\n长期债券资金比例= 5000 -;-. 10000 x 100% = 50%\n普通股资金比例= 3000-7-10000 x 100% = 30%\n第二步，测算综合资金成本率。\n综合资金成本率= 5%X20% + 6%X50% + 10%X30% = 7%\n企业有多种筹资方案且每一方案又有多种筹资方式时，由于个别资金成本有高低\n差异时需要计算综合资金成本，在不考虑其他因素的情况下，通常选择综合资金成本最\n低的方案。\n11.4\n资本结构分析\n1.4.1 影响资本结构的因素\n1. 资本结构的概念\n资本结构是指企业(或项目筹资方案中)各种长...',
+    memory: '重点：按年复利计息，每年末结息一次，到期一次还本，发行手续费率为 1%。 该企业适用的',
+    explanation: '资金成本率=利率×（1-25%）/（1-筹资费率）=8%×（1-25%）=6%。所以本题选择D。'
+  },
+  {
+    type: 'single',
+    question: '某企业从银行借入一笔长期贷款2000万元，手续费率为0.2%，年利率为7%，期限为5年，每年结 息一次，年末付息，到期一次还本，企业所得税税率为25%，则该项借款的资金成本率为（ ）。',
+    options: ["7.27%", "7.21%", "5.26%", "5.45%"],
+    answer: [2],
+    page: 'p.133-155',
+    knowledge: '按年复利计息，每年末结息一次，到期一次还本，发行手续费率为 1%。 该企业适用的\n所得税率为 25%， 则这笔长期债券的资金成本率为:\n5000X (1一1%) -::>.1\';1/0\n个别资金成本一般用于比较和评价各种筹资方式。\n2. 综合资金成本\n综合资金成本是对各种个别资金成本进行加权平均而得的结果，因此，也称为加\n权平均资金成本。 它是指企业以个别资金成本为基数，以各种来源资本占全部资本的比\n重为权数计算以各种方式筹集的全部长期资金的总成本。综合资金成本率的计算公式为\n式( 11.3-3):\nKw =\'2， 乓~ (11.3-3)\n式中 Kw一一综合资金成本率;\nKj一一第j种个别资金成本;\nw;一一第j种个别资金占全部资金的比重。\n【例 11.3-2】甲企业现有长期资本总额为 10000 万元，其中长期借款 2000 万元，\n长期债券 5000 万元，普通股 3000 万元，各种长期资金成本率分别为 5%、 6% 和 10%。\n计算该企业的综合资金成本率。\n解答:综合资金成本率可按两步测算:\n第一步，计算各种长期资本占全部资本的比例。\n\n才44 第2篇工程财务\n长期借款资金比例= 2000-;-\'10000 x 100% = 20%\n长期债券资金比例= 5000 -;-. 10000 x 100% = 50%\n普通股资金比例= 3000-7-10000 x 100% = 30%\n第二步，测算综合资金成本率。\n综合资金成本率= 5%X20% + 6%X50% + 10%X30% = 7%\n企业有多种筹资方案且每一方案又有多种筹资方式时，由于个别资金成本有高低\n差异时需要计算综合资金成本，在不考虑其他因素的情况下，通常选择综合资金成本最\n低的方案。\n11.4\n资本结构分析\n1.4.1 影响资本结构的因素\n1. 资本结构的概念\n资本结构是指企业(或项目筹资方案中)各种长...',
+    memory: '重点：按年复利计息，每年末结息一次，到期一次还本，发行手续费率为 1%。 该企业适用的',
+    explanation: '该笔借款的资金成本率=7%×（1-25%）/（1-0.2%）=5.26%，所以本题选择C。'
+  },
+  {
+    type: 'single',
+    question: '某企业为扩大投资规模，拟筹资15000万元，现有四个筹资方案，其中筹资方案甲的相关数据如 下表，筹资方案乙、丙、丁的综合资金成本分别为11.36%、10.71%和11.93%，则仅根据上述条件，为完 成筹资，依据综合资金成本应选择的筹资方案为（ ）。',
+    options: ["甲", "乙", "丙", "丁 单位：万元 原原资资本本结结构构 筹资方案甲甲 筹资方方式式 筹资额额 个个别别资金成本 筹资额额 个个别别资金成本 长期借款 3000 7% 1000 7.5% 长期债权 3000 7.5% 4000 8% 优先股 2000 11% 3000 12% 普通股 7000 14% 7000 13% 合计 15000 15000"],
+    answer: [2],
+    page: 'p.133-155',
+    knowledge: '11.2.2 长期筹资的方式和特点\n长期筹资是企业筹集自身发展过程中所需要的长期资金，通常可分为长期负债筹\n资和长期股权筹资。 结合建造师的工作实际，本部分重点介绍长期负债筹资。\n1. 长期负债筹资\n长期负债筹资可分为长期借款筹资、长期债券筹资、融资租赁和可转换债券筹资。\n1 )长期借款筹资\n长期借款是指企业向银行或其他非银行金融机构借人的使用期超过 1 年的借款，主\n要用于购建固定资产和满足长期流动资金占用的需要。\n(1)取得长期借款的条件\n企业申请贷款一般应具备的基本条件包括:独立核算、自负盈亏、有法人资格;\n经营方向和业务范围符合国家产业政策，借款用途属于银行贷款办法规定的范围;借款\n企业具有一定的物资和财产保证，担保单位具有相应的经济实力;具有偿还贷款的能\n力;财务管理和经济核算制度健全，资金使用效益及企业经济效益良好;在银行设有账\n\n140 第2篇 工 程财务\n户，办理结算。\n( 2 )长期借款的保护性条款\n由于长期借款的期限长、风险大，按照国际惯例，银行通常对借款企业提出一些\n有助于保证贷款按时足额偿还的条件。 这些条件写进贷款合同中，形成了合同的保护性\n条款。 主要有对资本支出规模的限制;限制其他长期债务;不允许在正常情况下出售较\n多资产;不允许以任何资产作为其他承诺的担保或抵押等。 贷款专款专用;不允许企业\n投资于短期内不能收回资金的项目 。\n( 3 )长期借款的偿还方式\n长期借款的偿还方式不一，包括: 定期支付利息、到期一次性偿还本金的方式;\n如同短期借款那样的定期等额偿还方式;平时逐期偿还小额本金和利息、期末偿还余下\n的大额部分的方式。 第一种偿还方式会加大企业借款到期时的还款压力;而定期等额偿\n还又会提高企业使用贷款的实际利率。\n(4 )长期借款筹资的特点\n与其他长期负债筹资相比，长期借款筹资的特点为:筹资速度快，手续比发行债\n券简单，取得借款所花费的...',
+    memory: '重点：长期筹资是企业筹集自身发展过程中所需要的长期资金，通常可分为长期负债筹',
+    explanation: '本题考核资金成本率，题中已给出乙、丙、丁三个方案的综合资金成本，需计算出甲方案 的综合资金成本进行对比，则根据题中表格数据，甲方案的各种借款比重已给出，利用数据求出甲方案 的综合资金成本：1000/15000×7.5%+4000/15000×8%+3000/15000×12%+7000/15000×13%=11.1%，对比 甲乙丙丁四个方案的综合资金成本，应选择最小的方案，即丙方案10.71%。'
+  },
+  {
+    type: 'single',
+    question: '采用每股收益无差别点法进行资本结构决策的缺点是（ ）。',
+    options: ["没有考虑不同来源资金的成本差异", "没有考虑债务资金比例对每股收益的影响", "没有考虑不同筹资方式带来的风险", "每股收益的估算方法不明确"],
+    answer: [2],
+    page: 'p.133-155',
+    knowledge: '1.1.1 利息与利率\n1. 利息的含义\n在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所\n获资金数额的部分，称为利息，是债务人按照约定的利率、计息周期和付息方式支付给\n债权人的报酬，不包括因建立债权债务关系而由债务人支付的评估费、保险费等费用，\n也不包括债权人为实现债权而产生的诉讼费、保全费、执行费等费用。 债务人最初从债\n权人所获资金数额为本金。 用公式表示为:\nI=F-P ( 1.1-1)\n式中 I一一利息;\nF一一债务人支付给债权人的资金总额，即还本付息总额;\nP一一债务人最初从债权人所获资金数额，即本金。\n资金债权债务关系中，本金、利息及资金流动关系如图1.1-1 所示。\n\n2 第1 篇 工 程经济\n2. 利息的本质\n表象上看，利息是债务人偿还资金或兑付债券时支付的资金总额超过其借款或发\n行债券所获资金的数额。 从本质上看，利息是对资金供给方(债权人)放弃一定时期资\n金使用权的补偿，即对资金供给方(债权人)丧失该时期利用资金消费、生产或投资\n权利的补偿，是资金供给者的报酬(收益)，同时也是资金需求者使用资金的代价(成\n本)。 在债权债务关系中，资金需求者不仅要支付利息，到期还需要偿还本金，因此，\n利息最终只能来源于资金发挥运营职能而产生的增值。\n本金P 本金P\n本金P\n本金P+利息I\n3. 利息对经济活动的影响\n利息在市场经济运行中会影响有关主体的行为。\n(1)影响企业行为\n利息作为资金使用成本，本质来源于企业创造的利润，因此企业必须合理利用资\n金，减少资金占用，提高资金周转效率;同时，利息水平与企业生产经营利润水平比\n较，会直接影响企业资金筹措决策。\n( 2 )影响居民资产选择行为\n居民拥有的资金，可用于消费、储蓄或投资，利息收入的高低，是居民资金使用\n方式决策的重要依据，从而影响其资产使用行为。\n( 3 )影响政府行为\n由于利息对企业和居...',
+    memory: '要点：在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所',
+    explanation: '每股收益无差别点法是在计算不同筹资方案的每股收益相等时所对应的盈利水平的基础 上，通过比较在企业预期盈利水平下的不同筹资方案的每股收益，进而选择每股收益较大的筹资方案。 显然，每股收益无差别点法的判断原则是比较不同筹资方式能否给股东带来更大的净收益，但是没有考 虑风险因素。 第十十二二章 营运资金管理'
+  },
+  {
+    type: 'multi',
+    question: '为了提高现金使用效率，企业可采取的现金管理方法有（ ）。',
+    options: ["推迟应付票据及应付账款的支付，充分利用供货方提供的信用优惠", "尽可能多地将现金转换为有价证券，以获得更多收益", "尽量使现金流入和现金流出发生的时间趋于一致Kimmy好帅", "制定收账政策时，缩短应收账款和应收票据的时间", "合理使用现金浮游量"],
+    answer: [0, 2, 3, 4],
+    page: 'p.133-155',
+    knowledge: '11.1.1 企业筹资\n企业筹资，又称公司筹资，是以现有企业为基础筹资并进行项目的建设，无论项\n目建成之前还是建成之后 都不会出现新的独立法人。 企业筹资按照资金筹集渠道的不\n同又可分为内源筹资和外源筹资。\n内源筹资是指企业从企业内部筹集资金，外源筹资则是指从企业外部获取资金。\n通常单纯采用内源筹资方式很难满足筹资需求，从风险角度，完全依赖内源筹资不符合\n资本市场规则，因此外源筹资同样成为筹资的主要方式。 外源筹资又可分为直接筹资和\n间接筹资。\n1. 内源筹资\n企业内源筹资资金来源主要包括企业自有资金、应付息税以及未使用或者未分配\n专项基金。 其中，自有资金主要包括留存收益、应收账款以及闲置资产变卖等;未使用\n或未分配的专项基金主要包括更新改造基金、生产发展基金以及职工福利基金等。 内游、\n筹资由于源自企业内部，因此不会发生筹资费用，具有明显的成本优势，同时内源筹资\n还具有效率优势，能够有效降低时间成本。\n2. 外源筹资\n企业外源筹资渠道主要包括权益筹资、债务筹资以及海合筹资。 其中，权益筹资\n包括普通股筹资和优先股筹资，权益筹资形成企业所有者权益，将对企业股权结构产生\n不同程度的影响，甚至影响原有股东对企业的控制权;债务筹资包括借款筹资和债券筹\n资，筹资后企业需按时偿付本金和利息，企业的资本结构可能产生较大的变化，企业负\n债率的上升会影响企业的财务风险;混合筹资主要包括可转换债券和认股权证，混合筹\n资是同时兼备权益筹资和负债筹资特征的特殊筹资工具。\n直接筹资方式是指筹资主体不通过银行等金融中介机构而从资本市场筹集资金，\n比如发行股票和企业债券筹资。 在市场经济条件下，间接筹资方式是指筹资主体通过银\n行等金融中介机构向资金提供者间接筹资，比如向商业银行申请贷款、委托信托公司进\n行证券化筹资等。\n\n134 第2篇工程财务\n11.1.2\n项目融资\n从广义上讲，凡是为了建设一个新...',
+    memory: '要点：企业筹资，又称公司筹资，是以现有企业为基础筹资并进行项目的建设，无论项 | 多选题，逐一验证各选项。',
+    explanation: '为了提高现金使用效率，一般企业可以采用如下管理方法： （1）力争现金流量同步。 （2）使用现金浮游量。 （3）加速收款。 （4）推迟应付票据及应付账款的支付。'
+  },
+  {
+    type: 'single',
+    question: '企业为提高现金使用效率，利用已经开出了支票而银行还未将该款项划出这一时间段内的资金， 此现金管理的方法属于（ ）的方法。',
+    options: ["使用现金浮游量", "使现金流量同步", "加速收款", "推迟应付账款"],
+    answer: [0],
+    page: 'p.133-155',
+    knowledge: '(2 )使用现金浮游量。从企业开出支票到收票人收到支票并存入银行，至银行将\n款项划出企业账户，中间需要一段时间。 现金在这段时间的占用称为现金浮游量。在这\n段时间里，企业已开出了支票，但仍可动用活期存款账户上的这笔资金。 不过，在使用\n浮游量时要控制好时间，以免发生银行存款的透支。\n( 3 )加速收款。 主要是指缩短应收账款的时间。 企业要在如何利用应收账款吸引\n客户又缩短收款时间之间找到平衡点，实施妥善的收账策略。\n(4 )推迟应付款的支付。 企业应在不影响自己信誉的前提下尽可能地推迟应付款\n的支付期，充分利用供货方提供的信用优惠。\n\n148 第2篇工程财务\n12.1.3\n最佳现金持有量\n现金的管理除了做好日常收支，加速现金流转速度外，还需控制好现金持有规模，\n即确定适当的现金持有量。\n才.确定现金持有量的方法\n常用的确定现金持有量的方法有成本分析模式、存货模式和随机模式三种。 因篇\n幅限制，以下仅介绍采用成本分析模式确定最佳现金持有量。\n2. 采用成本分析模式确定最佳现金持有量\n成本分析模式是通过分析持有现金的成本，寻找持有成本最低的现金持有量。 一\n般企业持有的现金，将会有三种成本:\n( 1 )机会成本。 现金作为企业的一项资金占用，是有代价的，这种代价就是它的\n机会成本。\n( 2 )管理成本。 管理成本是一种固定成本，与现金持有量之间无明显的比例关系。\n( 3 )短缺成本。 现金的短缺成本，是因缺乏必要的现金，不能应付业务开支所需，\n而使企业蒙受损失或为此付出的代价。 现金的短缺成本随现金持有量的增加而下降，随\n现金持有量的减少而上升。 上述三项成本之和最小的现金持有量，就是最佳现金持有\n量，如图 12.1-1 所示。\n成本\n总成本\n机会成本\n管理成本\n短缺成本\n。 最佳现金持有量 现金持有量\n图 12.1一1 最佳现金持有量\n【例 12.1-1】甲企业有三种现金持...',
+    memory: '要点：(2 )使用现金浮游量。从企业开出支票到收票人收到支票并存入银行，至银行将',
+    explanation: '该方法属于使用现金浮游量。从企业开出支票，到收票人收到支票并存入银行，至银行将 款项划出企业账户，中间需要一段时间。现金在这段时间的占用成为现金浮游量。'
+  },
+  {
+    type: 'single',
+    question: '某施工企业有四种现金持有方案如下表。按成本分析模式选择的最佳现金持有方案应为（ ） 方案。 现金持有方案及相关成本（单位：元）',
+    options: ["甲", "丁", "乙", "丙"],
+    answer: [1],
+    page: 'p.133-155',
+    knowledge: '( 1 )机会成本。 现金作为企业的一项资金占用，是有代价的，这种代价就是它的\n机会成本。\n( 2 )管理成本。 管理成本是一种固定成本，与现金持有量之间无明显的比例关系。\n( 3 )短缺成本。 现金的短缺成本，是因缺乏必要的现金，不能应付业务开支所需，\n而使企业蒙受损失或为此付出的代价。 现金的短缺成本随现金持有量的增加而下降，随\n现金持有量的减少而上升。 上述三项成本之和最小的现金持有量，就是最佳现金持有\n量，如图 12.1-1 所示。\n成本\n总成本\n机会成本\n管理成本\n短缺成本\n。 最佳现金持有量 现金持有量\n图 12.1一1 最佳现金持有量\n【例 12.1-1】甲企业有三种现金持有方案，它们各自的机会成本、管理成本和短缺\n成本见表 12.1-1。\n表12.1-1 现金持有方案 单位:元\n项目 甲 乙 丙\n现金持有量 50000 70000 100000\n机会成本 5000 7000 10000\n管理成本 20000 20000 20000\n短缺成本 6750 2500 O\n注:机会成本为该企业投资收益率，取 10%。',
+    memory: '要点：( 1 )机会成本。 现金作为企业的一项资金占用，是有代价的，这种代价就是它的',
+    explanation: '成本分析模式旨在追求现金的机会成本、管理成本与短缺成本之和（现金持有成本）最 小，并将其对应的现金流量，作为最佳现金持有量。经计算发现，丁方案的现金持有成本最小 （13000）。所以本题选择B。'
+  },
+  {
+    type: 'single',
+    question: '某施工企业所需的一种材料，年度采购总量为2000吨，材料单价为1000元/吨，一次订货成本为 3000元，材料的年平均储存成本为100元/吨。则该材料的经济采购批量为（ ）吨。',
+    options: ["1000.00", "666.67", "346.41", "244.95"],
+    answer: [2],
+    page: 'p.133-155',
+    knowledge: '12.3.3 存货决策\n存货的决策涉及四项内容:决定进货项目、选择供应单位、决定进货时间和决定\n进货批量。 决定进货项目和选择供应单位是销售部门、采购部门和生产部门的职责。 财\n务部门的职责是决定进货时间和进货批量。\n按照存货管理的目的，需要通过合理的进货批量和进货时间，使存货的总成本最\n低，这个批量叫作经济订货量或经济批量。 有了经济订货量，可以很容易地找出最适宜\n的进货时间。\n经济订货量的基本模型是建立在一系列严格假设条件之下的理论模型，假设条件\n一般包括:需要订货时可立即取得存货;订货应集中到货;任何情况下都不允许缺货;\n对存货的需求量能准确预测;无论一次采购多少，市场均能满足需求且存货单价都是相\n同的等。 模型的推导结果为式( 12.3-4) :\nσ=乒KD/瓦( 12.3-4)\n式中 Q* 经济订货量;\nK 一次订货的变动成本;\nD一一存货年需要量;\nK2一一单位储存变动成本。\n【例 12.3-1】某施工企业生产所需 A 材料，年度采购总量为 1000 吨，材料单价为\n5000 元 / 吨，每次订货变动成本为 2000 元，每吨材料的平均储存变动成本为 100元。\n则 A 材料的经济采购批量如下:\nQ* 二J2X 2000 X 1000-;\'-100 = 200 吨\n上式表明，当采购批量为 200 吨时，存货的总成本最低，低于或超过这一批量都\n是不合理的。\n在实际中，存货管理比较复杂，还需考虑订货期的提前期、 存货陆续供应和使用\n以及保险储备。 原因包括:一是因为企业的存货不能做到随用随时补充，不能等存货\n用完再去订货，而需要在没有用完时提前订货;二是模型是假设存货集中到货，事实\n上，存货可能陆续入库，使存量陆续增加，尤其是产成品入库和在产品转移，几乎总是\n陆续供应和陆续耗用的; 三是假定存货的供需稳定且能预测，即每日需求量不变，交货\n时间也固定不变。 实际上，每...',
+    memory: '要点：存货的决策涉及四项内容:决定进货项目、选择供应单位、决定进货时间和决定',
+    explanation: ''
+  },
+  {
+    type: 'single',
+    question: '某企业按照1/30，n/45的条件购入100万元材料，同期银行贷款的年利率为4.35%，若企业在第40 天付款，则企业放弃现金折扣的成本是（ ）。',
+    options: ["4.35%", "8.08%", "24.24%", "36.36%"],
+    answer: [2],
+    page: 'p.133-155',
+    knowledge: '11.1.1 企业筹资\n企业筹资，又称公司筹资，是以现有企业为基础筹资并进行项目的建设，无论项\n目建成之前还是建成之后 都不会出现新的独立法人。 企业筹资按照资金筹集渠道的不\n同又可分为内源筹资和外源筹资。\n内源筹资是指企业从企业内部筹集资金，外源筹资则是指从企业外部获取资金。\n通常单纯采用内源筹资方式很难满足筹资需求，从风险角度，完全依赖内源筹资不符合\n资本市场规则，因此外源筹资同样成为筹资的主要方式。 外源筹资又可分为直接筹资和\n间接筹资。\n1. 内源筹资\n企业内源筹资资金来源主要包括企业自有资金、应付息税以及未使用或者未分配\n专项基金。 其中，自有资金主要包括留存收益、应收账款以及闲置资产变卖等;未使用\n或未分配的专项基金主要包括更新改造基金、生产发展基金以及职工福利基金等。 内游、\n筹资由于源自企业内部，因此不会发生筹资费用，具有明显的成本优势，同时内源筹资\n还具有效率优势，能够有效降低时间成本。\n2. 外源筹资\n企业外源筹资渠道主要包括权益筹资、债务筹资以及海合筹资。 其中，权益筹资\n包括普通股筹资和优先股筹资，权益筹资形成企业所有者权益，将对企业股权结构产生\n不同程度的影响，甚至影响原有股东对企业的控制权;债务筹资包括借款筹资和债券筹\n资，筹资后企业需按时偿付本金和利息，企业的资本结构可能产生较大的变化，企业负\n债率的上升会影响企业的财务风险;混合筹资主要包括可转换债券和认股权证，混合筹\n资是同时兼备权益筹资和负债筹资特征的特殊筹资工具。\n直接筹资方式是指筹资主体不通过银行等金融中介机构而从资本市场筹集资金，\n比如发行股票和企业债券筹资。 在市场经济条件下，间接筹资方式是指筹资主体通过银\n行等金融中介机构向资金提供者间接筹资，比如向商业银行申请贷款、委托信托公司进\n行证券化筹资等。\n\n134 第2篇工程财务\n11.1.2\n项目融资\n从广义上讲，凡是为了建设一个新...',
+    memory: '重点：企业筹资，又称公司筹资，是以现有企业为基础筹资并进行项目的建设，无论项',
+    explanation: '放弃现金折扣成本=[折扣百分比/（1-折扣百分比）] ×[360/（信用期-折扣期）] =[1%/（1-1%）]×[（360/（45-30）]=24.24%'
+  }
+];
+
+
+let currentIndex = 0;
+let score = 0;
+let revealed = false;
+let userAnswers = new Array(questions.length).fill(null);
+let feedbackList = [];
+const optLabels = 'ABCDEFGHIJ'.split('');
+
+function init() {
+  const jumpSel = document.getElementById('jumpSelect');
+  questions.forEach((_, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = `第 ${i + 1} 题`;
+    jumpSel.appendChild(opt);
+  });
+  jumpSel.addEventListener('change', () => { currentIndex = parseInt(jumpSel.value); renderQuestion(); });
+  document.getElementById('totalNum').textContent = questions.length;
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[currentIndex];
+  const card = document.getElementById('questionCard');
+  const finish = document.getElementById('finishCard');
+  card.style.display = '';
+  finish.classList.remove('show');
+
+  document.getElementById('qBadge').textContent = q.type === 'single' ? '单选题' : '多选题';
+  document.getElementById('qBadge').className = 'q-badge ' + (q.type === 'single' ? 'single' : 'multi');
+  document.getElementById('qNumber').textContent = `第 ${currentIndex + 1} 题（共 ${questions.length} 题）`;
+  document.getElementById('qText').textContent = q.question;
+  document.getElementById('qScoreText').textContent = q.type === 'single' ? '1分' : '2分';
+  document.getElementById('currentNum').textContent = currentIndex + 1;
+  document.getElementById('progressBar').style.width = ((currentIndex + 1) / questions.length * 100) + '%';
+  document.getElementById('jumpSelect').value = currentIndex;
+
+  const container = document.getElementById('optionsContainer');
+  container.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const div = document.createElement('div');
+    div.className = 'option';
+    div.innerHTML = `<div class="opt-label">${optLabels[i]}</div><div class="opt-text">${opt}</div><div class="opt-icon"></div>`;
+    div.addEventListener('click', () => toggleOption(i, div));
+    container.appendChild(div);
+  });
+
+  const exp = document.getElementById('explanation');
+  exp.classList.remove('show');
+  document.getElementById('confirmBtn').style.display = '';
+  document.getElementById('feedbackBtn').style.display = 'none';
+
+  if (userAnswers[currentIndex] !== null) {
+    revealed = true;
+    showResult(false);
+  } else {
+    revealed = false;
+    document.getElementById('confirmBtn').disabled = false;
+  }
+}
+
+function toggleOption(index, div) {
+  if (revealed) return;
+  const q = questions[currentIndex];
+  if (q.type === 'single') {
+    document.querySelectorAll('.option').forEach(el => el.classList.remove('selected'));
+    div.classList.add('selected');
+    userAnswers[currentIndex] = [index];
+  } else {
+    div.classList.toggle('selected');
+    const selected = [];
+    document.querySelectorAll('.option').forEach((el, i) => { if (el.classList.contains('selected')) selected.push(i); });
+    userAnswers[currentIndex] = selected.length > 0 ? selected : null;
+  }
+  document.getElementById('confirmBtn').disabled = !userAnswers[currentIndex] || userAnswers[currentIndex].length === 0;
+}
+
+function confirmAnswer() {
+  if (revealed) {
+    const allDone = userAnswers.every(a => a !== null);
+    if (allDone) {
+      showFinish();
+    } else {
+      nextQuestion();
+    }
+    return;
+  }
+  if (!userAnswers[currentIndex]) return;
+  revealed = true;
+  showResult(true);
+}
+
+function showResult(isConfirm) {
+  const q = questions[currentIndex];
+  const userAns = userAnswers[currentIndex].slice().sort();
+  const correctAns = q.answer.slice().sort();
+  const isCorrect = userAns.length === correctAns.length && userAns.every((v, i) => v === correctAns[i]);
+
+  if (isConfirm) {
+    if (isCorrect) {
+      score += q.type === 'single' ? 1 : 2;
+    } else if (q.type === 'multi' && userAns.length > 0) {
+      const wrongChoices = userAns.filter(a => !correctAns.includes(a));
+      if (wrongChoices.length === 0) {
+        const correctChosen = userAns.filter(a => correctAns.includes(a));
+        score += Math.round(correctChosen.length * 0.5 * 10) / 10;
+      }
+    }
+    document.getElementById('scoreDisplay').textContent = score;
+  }
+
+  document.querySelectorAll('.option').forEach((el, i) => {
+    el.classList.add('disabled');
+    if (correctAns.includes(i)) {
+      if (userAns.includes(i)) {
+        el.classList.add('correct');
+        el.querySelector('.opt-icon').textContent = '\u2713';
+      } else {
+        el.classList.add('reveal-correct');
+        el.querySelector('.opt-icon').textContent = '\u2713';
+      }
+    } else if (userAns.includes(i)) {
+      el.classList.add('wrong');
+      el.querySelector('.opt-icon').textContent = '\u2717';
+    }
+  });
+
+  const exp = document.getElementById('explanation');
+  if (isCorrect) {
+    const pts = q.type === 'single' ? 1 : 2;
+    document.getElementById('expAnswer').innerHTML = '<span style="color:#38a169">\u2713 \u56de\u7b54\u6b63\u786e\uff01+' + pts + '\u5206</span>';
+  } else {
+    let partialScore = 0;
+    if (q.type === 'multi' && userAns.length > 0) {
+      const wrongChoices = userAns.filter(a => !correctAns.includes(a));
+      if (wrongChoices.length === 0) {
+        const correctChosen = userAns.filter(a => correctAns.includes(a));
+        partialScore = Math.round(correctChosen.length * 0.5 * 10) / 10;
+      }
+    }
+    const extra = partialScore > 0 ? '\uff08\u90e8\u5206\u6b63\u786e +' + partialScore + '\u5206\uff09' : '';
+    document.getElementById('expAnswer').innerHTML = '<span style="color:#e53e3e">\u2717 \u56de\u7b54\u9519\u8bef' + extra + '\u3002\u6b63\u786e\u7b54\u6848\uff1a' + correctAns.map(a => optLabels[a]).join('') + '</span>';
+  }
+  document.getElementById('expKnowledge').innerHTML = '<div class="kp-title">\ud83d\udcd6 \u77e5\u8bc6\u70b9\uff08' + q.page + '\uff09</div>' + q.knowledge;
+  document.getElementById('expMemory').innerHTML = '<div class="mm-title">\ud83d\udca1 \u8bb0\u5fc6\u6280\u5de7</div>' + q.memory;
+  document.getElementById('expExplanation').innerHTML = '<div class="ee-title">\ud83d\udcdd \u9898\u5e93\u89e3\u6790</div>' + q.explanation;
+  exp.classList.add('show');
+  document.getElementById('confirmBtn').textContent = '\u4e0b\u4e00\u9898 \u25b6';
+  document.getElementById('confirmBtn').style.display = '';
+  document.getElementById('feedbackBtn').style.display = '';
+
+  if (isConfirm) {
+    const allDone = userAnswers.every(a => a !== null);
+    if (allDone) {
+      document.getElementById('confirmBtn').textContent = '\u67e5\u770b\u7ed3\u679c \ud83c\udf89';
+    }
+  }
+}
+
+function nextQuestion() {
+  if (currentIndex < questions.length - 1) {
+    currentIndex++;
+    renderQuestion();
+  }
+}
+
+function showFinish() {
+  document.getElementById('questionCard').style.display = 'none';
+  const fc = document.getElementById('finishCard');
+  fc.classList.add('show');
+  const total = questions.reduce((s, q) => s + (q.type === 'single' ? 1 : 2), 0);
+  const wrong = [];
+  questions.forEach((q, i) => {
+    if (userAnswers[i] === null) return;
+    const u = userAnswers[i].slice().sort();
+    const c = q.answer.slice().sort();
+    if (!(u.length === c.length && u.every((v, j) => v === c[j]))) wrong.push(i + 1);
+  });
+  document.getElementById('finalScore').textContent = score + ' / ' + total;
+  document.getElementById('finalDetail').textContent = '\u5171' + questions.length + '\u9898\uff0c\u7b54\u5bf9' + (questions.length - wrong.length) + '\u9898\uff0c\u7b54\u9519' + wrong.length + '\u9898';
+  document.getElementById('reviewBtn').style.display = wrong.length > 0 ? '' : 'none';
+}
+
+function resetQuiz() {
+  currentIndex = 0;
+  score = 0;
+  revealed = false;
+  userAnswers = new Array(questions.length).fill(null);
+  feedbackList = [];
+  document.getElementById('scoreDisplay').textContent = '0';
+  renderQuestion();
+}
+
+function openReview() {
+  const list = document.getElementById('reviewList');
+  list.innerHTML = '';
+  let hasWrong = false;
+  questions.forEach((q, i) => {
+    if (userAnswers[i] === null) return;
+    const u = userAnswers[i].slice().sort();
+    const c = q.answer.slice().sort();
+    if (!(u.length === c.length && u.every((v, j) => v === c[j]))) {
+      hasWrong = true;
+      const div = document.createElement('div');
+      div.className = 'review-item';
+      div.innerHTML = '<div class="ri-q">' + (i + 1) + '. ' + q.question + '</div>'
+        + '<div class="ri-row ri-user">\u4f60\u7684\u7b54\u6848\uff1a' + u.map(a => optLabels[a]).join('') + '</div>'
+        + '<div class="ri-row ri-correct">\u6b63\u786e\u7b54\u6848\uff1a' + c.map(a => optLabels[a]).join('') + '</div>'
+        + '<div class="ri-kp">\ud83d\udcd6 ' + q.knowledge.substring(0, 80) + '... (' + q.page + ')<br>\ud83d\udca1 ' + q.memory.substring(0, 80) + '...</div>';
+      div.style.cursor = 'pointer';
+      div.addEventListener('click', () => { closeReview(); currentIndex = i; renderQuestion(); });
+      list.appendChild(div);
+    }
+  });
+  if (!hasWrong) list.innerHTML = '<div class="review-empty">\ud83c\udf89 \u5168\u90e8\u6b63\u786e\uff0c\u6ca1\u6709\u9519\u9898\uff01</div>';
+  document.getElementById('reviewModal').classList.add('show');
+}
+function closeReview() { document.getElementById('reviewModal').classList.remove('show'); }
+
+function openFeedback() {
+  document.getElementById('feedbackText').value = '';
+  document.getElementById('feedbackModal').classList.add('show');
+}
+function closeFeedback() { document.getElementById('feedbackModal').classList.remove('show'); }
+function submitFeedback() {
+  const text = document.getElementById('feedbackText').value.trim();
+  if (!text) return;
+  feedbackList.push({ qIndex: currentIndex, question: questions[currentIndex].question, content: text });
+  closeFeedback();
+}
+
+function openFeedbackSummary() {
+  const list = document.getElementById('feedbackSummaryList');
+  list.innerHTML = '';
+  feedbackList.forEach(fb => {
+    const div = document.createElement('div');
+    div.className = 'fb-item';
+    div.innerHTML = '<div class="fb-q">\u7b2c' + (fb.qIndex + 1) + '\u9898\uff1a' + fb.question + '</div><div class="fb-content">' + fb.content + '</div>';
+    list.appendChild(div);
+  });
+  document.getElementById('feedbackSummaryModal').classList.add('show');
+}
+function closeFeedbackSummary() { document.getElementById('feedbackSummaryModal').classList.remove('show'); }
+
+init();
+
+</script>
+</body>
+</html>

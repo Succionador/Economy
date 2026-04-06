@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JJMT04 · 工程计价</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  background: linear-gradient(135deg, #4299e1, #3182ce);
+  min-height: 100vh;
+  color: #2d3748;
+}
+.container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px 16px;
+}
+.top-bar {
+  background: rgba(255,255,255,0.95);
+  border-radius: 16px;
+  padding: 20px 24px;
+  margin-bottom: 16px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+  backdrop-filter: blur(10px);
+}
+.top-bar h1 {
+  font-size: 18px;
+  color: #4a5568;
+  margin-bottom: 14px;
+  font-weight: 600;
+}
+.stats-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.progress-info { flex: 1; min-width: 200px; }
+.progress-text { font-size: 14px; color: #718096; margin-bottom: 6px; }
+.progress-text span { font-weight: 700; color: #5a67d8; }
+.progress-bar-bg {
+  width: 100%; height: 8px; background: #e2e8f0;
+  border-radius: 4px; overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #4299e1, #3182ce);
+  border-radius: 4px; transition: width 0.5s ease; width: 0%;
+}
+.score-box {
+  display: flex; align-items: center; gap: 6px;
+  background: linear-gradient(135deg, #f6ad55, #ed8936);
+  color: white; padding: 8px 18px; border-radius: 10px;
+  font-size: 16px; font-weight: 700; white-space: nowrap;
+}
+.score-box .label { font-weight: 400; font-size: 13px; opacity: 0.9; }
+.jump-select {
+  padding: 8px 12px; border: 2px solid #e2e8f0; border-radius: 10px;
+  font-size: 14px; color: #4a5568; background: #f7fafc;
+  cursor: pointer; outline: none; transition: border-color 0.2s;
+}
+.jump-select:focus { border-color: #667eea; }
+.question-card {
+  background: rgba(255,255,255,0.97); border-radius: 16px;
+  padding: 28px 28px 24px; box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+  transition: all 0.3s ease;
+}
+.q-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.q-badge {
+  display: inline-block; padding: 3px 12px; border-radius: 6px;
+  font-size: 12px; font-weight: 600; color: white;
+}
+.q-badge.single { background: linear-gradient(135deg, #48bb78, #38a169); }
+.q-badge.multi { background: linear-gradient(135deg, #4299e1, #3182ce); }
+.q-score { font-size: 12px; color: #a0aec0; }
+.q-number { font-size: 15px; font-weight: 700; color: #4a5568; margin-bottom: 14px; }
+.q-text { font-size: 16px; line-height: 1.75; color: #2d3748; margin-bottom: 20px; }
+.options { display: flex; flex-direction: column; gap: 10px; }
+.option {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 14px 16px; border: 2px solid #e2e8f0; border-radius: 12px;
+  cursor: pointer; transition: all 0.2s ease; user-select: none;
+}
+.option:hover { border-color: #a3bffa; background: #f7faff; }
+.option.selected { border-color: #5a67d8; background: #ebf4ff; }
+.option.correct { border-color: #48bb78; background: #f0fff4; }
+.option.wrong { border-color: #fc8181; background: #fff5f5; }
+.option.reveal-correct { border-color: #48bb78; background: #f0fff4; }
+.option.disabled { pointer-events: none; }
+.opt-label {
+  flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; border: 2px solid #cbd5e0;
+  color: #718096; transition: all 0.2s;
+}
+.option.selected .opt-label { background: #5a67d8; color: white; border-color: #5a67d8; }
+.option.correct .opt-label { background: #48bb78; color: white; border-color: #48bb78; }
+.option.wrong .opt-label { background: #fc8181; color: white; border-color: #fc8181; }
+.option.reveal-correct .opt-label { background: #48bb78; color: white; border-color: #48bb78; }
+.opt-text { font-size: 15px; line-height: 1.6; padding-top: 2px; color: #4a5568; }
+.opt-icon {
+  flex-shrink: 0; width: 22px; height: 22px; border-radius: 4px;
+  display: none; align-items: center; justify-content: center;
+  font-size: 14px; color: white; margin-left: auto;
+}
+.option.correct .opt-icon { display: flex; background: #48bb78; }
+.option.wrong .opt-icon { display: flex; background: #fc8181; }
+.explanation {
+  margin-top: 20px; padding: 18px 20px; border-radius: 12px;
+  background: #f7fafc; border-left: 4px solid #5a67d8;
+  display: none; animation: fadeIn 0.3s ease;
+}
+.explanation.show { display: block; }
+.explanation .exp-title { font-size: 14px; font-weight: 700; color: #5a67d8; margin-bottom: 8px; }
+.explanation .exp-answer { font-size: 15px; color: #2d3748; margin-bottom: 6px; }
+.explanation .exp-answer span { font-weight: 700; }
+.explanation .exp-score { font-size: 14px; color: #718096; }
+.explanation .exp-knowledge {
+  font-size: 14px; color: #553c9a; margin-top: 10px; line-height: 1.7;
+  padding: 10px 14px; background: #faf5ff; border-radius: 8px; border-left: 3px solid #9f7aea;
+}
+.explanation .exp-knowledge .kp-title { font-weight: 700; color: #6b46c1; }
+.explanation .exp-memory {
+  font-size: 14px; color: #975a16; margin-top: 10px; line-height: 1.7;
+  padding: 10px 14px; background: #fffff0; border-radius: 8px; border-left: 3px solid #ecc94b;
+}
+.explanation .exp-memory .mm-title { font-weight: 700; color: #975a16; }
+.explanation .exp-explanation {
+  font-size: 14px; color: #2c5282; margin-top: 10px; line-height: 1.7;
+  padding: 10px 14px; background: #ebf8ff; border-radius: 8px; border-left: 3px solid #4299e1;
+}
+.explanation .exp-explanation .ee-title { font-weight: 700; color: #2b6cb0; }
+.btn-area { display: flex; gap: 12px; margin-top: 24px; justify-content: flex-end; }
+.btn {
+  padding: 12px 32px; border: none; border-radius: 12px;
+  font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+}
+.btn-primary {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white; box-shadow: 0 4px 14px rgba(102, 126, 234, 0.4);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn-secondary { background: #fff; color: #e53e3e; border: 2px solid #fed7d7; }
+.btn-secondary:hover { background: #fff5f5; border-color: #fc8181; }
+.btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+.finish-card {
+  background: rgba(255,255,255,0.97); border-radius: 16px;
+  padding: 48px 32px; box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+  text-align: center; display: none;
+}
+.finish-card.show { display: block; }
+.finish-card .trophy { font-size: 64px; margin-bottom: 16px; }
+.finish-card h2 { font-size: 24px; color: #2d3748; margin-bottom: 8px; }
+.finish-card .final-score { font-size: 48px; font-weight: 800; color: #5a67d8; margin: 16px 0; }
+.finish-card .final-detail { font-size: 14px; color: #718096; margin-bottom: 24px; line-height: 1.8; }
+.finish-card .btn { margin: 0 auto; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.modal-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+  z-index: 100; align-items: center; justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: white; border-radius: 16px; padding: 32px;
+  width: 90%; max-width: 460px; box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  animation: fadeIn 0.25s ease;
+}
+.modal h3 { font-size: 18px; color: #2d3748; margin-bottom: 16px; }
+.modal textarea {
+  width: 100%; height: 120px; border: 2px solid #e2e8f0; border-radius: 10px;
+  padding: 12px; font-size: 14px; resize: vertical; outline: none; font-family: inherit;
+}
+.modal textarea:focus { border-color: #667eea; }
+.modal-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+.modal-btns .btn { padding: 10px 24px; font-size: 14px; }
+.review-modal {
+  background: white; border-radius: 16px; padding: 0;
+  width: 92%; max-width: 600px; max-height: 80vh;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  animation: fadeIn 0.25s ease; display: flex; flex-direction: column; overflow: hidden;
+}
+.review-modal .review-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 24px; border-bottom: 1px solid #e2e8f0; flex-shrink: 0;
+}
+.review-modal .review-header h3 { margin-bottom: 0; font-size: 18px; color: #e53e3e; }
+.review-modal .review-close {
+  width: 32px; height: 32px; border: none; background: #f7fafc;
+  border-radius: 50%; font-size: 18px; cursor: pointer; color: #718096;
+  display: flex; align-items: center; justify-content: center;
+}
+.review-modal .review-close:hover { background: #edf2f7; }
+.review-modal .review-list { padding: 16px 24px 24px; overflow-y: auto; flex: 1; }
+.review-item {
+  background: #fff5f5; border: 1px solid #fed7d7; border-radius: 12px;
+  padding: 16px; margin-bottom: 12px;
+}
+.review-item:last-child { margin-bottom: 0; }
+.review-item .ri-q { font-size: 14px; font-weight: 600; color: #2d3748; margin-bottom: 8px; line-height: 1.6; }
+.review-item .ri-row { font-size: 13px; margin-bottom: 4px; line-height: 1.5; }
+.review-item .ri-user { color: #e53e3e; }
+.review-item .ri-correct { color: #38a169; }
+.review-item .ri-kp {
+  font-size: 12px; color: #718096; margin-top: 8px; padding-top: 8px;
+  border-top: 1px dashed #fed7d7; line-height: 1.6;
+}
+.review-empty { text-align: center; padding: 40px 20px; color: #38a169; font-size: 18px; }
+.fb-item {
+  background: #fffff0; border: 1px solid #fefcbf; border-radius: 12px;
+  padding: 16px; margin-bottom: 12px;
+}
+.fb-item:last-child { margin-bottom: 0; }
+.fb-item .fb-q { font-size: 14px; font-weight: 600; color: #2d3748; margin-bottom: 8px; line-height: 1.6; }
+.fb-item .fb-content {
+  font-size: 13px; color: #c05621; background: rgba(237, 137, 54, 0.08);
+  padding: 10px 14px; border-radius: 8px; line-height: 1.6;
+}
+
+
+.pw-overlay{position:fixed;inset:0;background:linear-gradient(135deg,#667eea,#764ba2);z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;}
+.pw-box{background:#fff;border-radius:20px;padding:40px 48px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.3);max-width:360px;width:90%;}
+.pw-box h2{font-size:22px;color:#4a5568;margin-bottom:8px;}
+.pw-box p{font-size:14px;color:#a0aec0;margin-bottom:24px;}
+.pw-box input{width:100%;padding:14px 20px;border:2px solid #e2e8f0;border-radius:12px;font-size:20px;text-align:center;letter-spacing:8px;outline:none;transition:border-color 0.2s;}
+.pw-box input:focus{border-color:#667eea;}
+.pw-box button{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin-top:16px;transition:transform 0.2s;}
+.pw-box button:hover{transform:translateY(-1px);}
+.pw-err{color:#e53e3e;font-size:13px;margin-top:12px;min-height:20px;}
+</style>
+</head>
+
+<body>
+<div class="pw-overlay" id="pwOverlay">
+  <div class="pw-box">
+    <h2>🔒 请输入访问密码</h2>
+    <p>建设工程经济 · 交互题库</p>
+    <input type="password" id="pwInput" maxlength="4" placeholder="····" autocomplete="off">
+    <button onclick="tryPw()">进 入</button>
+    <div class="pw-err" id="pwErr"></div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="top-bar">
+    <h1>📚 第9-12讲 · 工程计价</h1>
+    <div class="stats-row">
+      <div class="progress-info">
+        <div class="progress-text">做题进度：<span id="currentNum">1</span> / <span id="totalNum">0</span></div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBar"></div></div>
+      </div>
+      <div class="score-box"><span class="label">得分</span><span id="scoreDisplay">0</span></div>
+      <select class="jump-select" id="jumpSelect" title="跳转到指定题目"></select>
+    </div>
+  </div>
+
+  <div class="question-card" id="questionCard">
+    <div class="q-header">
+      <span class="q-badge" id="qBadge">单选题</span>
+      <span class="q-score" id="qScoreText"></span>
+    </div>
+    <div class="q-number" id="qNumber"></div>
+    <div class="q-text" id="qText"></div>
+    <div class="options" id="optionsContainer"></div>
+    <div class="explanation" id="explanation">
+      <div class="exp-title">📝 解析</div>
+      <div class="exp-answer" id="expAnswer"></div>
+      <div class="exp-knowledge" id="expKnowledge"></div>
+      <div class="exp-memory" id="expMemory"></div>
+      <div class="exp-explanation" id="expExplanation"></div>
+    </div>
+    <div class="btn-area">
+      <button class="btn btn-secondary" id="feedbackBtn" style="display:none" onclick="openFeedback()">⚠️ 题目/答案反馈</button>
+      <button class="btn btn-primary" id="confirmBtn" onclick="confirmAnswer()">确定</button>
+    </div>
+  </div>
+
+  <div class="finish-card" id="finishCard">
+    <div class="trophy">🎉</div>
+    <h2>练习完成！</h2>
+    <div class="final-score" id="finalScore">0</div>
+    <div class="final-detail" id="finalDetail"></div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn btn-secondary" id="reviewBtn" onclick="openReview()" style="margin:0">❌ 查看错题</button>
+      <button class="btn btn-secondary" id="feedbackSummaryBtn" onclick="openFeedbackSummary()" style="margin:0;display:none">⚠️ 反馈汇总</button>
+      <button class="btn btn-primary" onclick="resetQuiz()" style="margin:0">🔄 重新做题</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="feedbackModal">
+  <div class="modal">
+    <h3>⚠️ 题目/答案反馈</h3>
+    <p style="font-size:14px;color:#718096;margin-bottom:12px;">请描述您认为有误的题目或答案，我们会尽快核实修正。</p>
+    <textarea id="feedbackText" placeholder="请输入您发现的问题..."></textarea>
+    <div class="modal-btns">
+      <button class="btn btn-secondary" onclick="closeFeedback()">取消</button>
+      <button class="btn btn-primary" onclick="submitFeedback()">提交</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="reviewModal">
+  <div class="review-modal">
+    <div class="review-header">
+      <h3>❌ 错题汇总</h3>
+      <button class="review-close" onclick="closeReview()">✕</button>
+    </div>
+    <div class="review-list" id="reviewList"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="feedbackSummaryModal">
+  <div class="review-modal">
+    <div class="review-header">
+      <h3>⚠️ 反馈汇总</h3>
+      <button class="review-close" onclick="closeFeedbackSummary()">✕</button>
+    </div>
+    <div class="review-list" id="feedbackSummaryList"></div>
+  </div>
+</div>
+
+<script>
+
+function tryPw(){var i=document.getElementById('pwInput');if(i.value==='1111'){document.getElementById('pwOverlay').style.display='none';}else{document.getElementById('pwErr').textContent='密码错误，请重试';i.value='';i.focus();}}
+document.getElementById('pwInput').addEventListener('keydown',function(e){if(e.key==='Enter')tryPw();});
+document.getElementById('pwInput').focus();
+
+const questions = [
+  {
+    type: 'single',
+    question: '某建设项目，设备及工器具购置费10000万元，建筑工程费13000万元，安装工程费2000万元，工 程建设其他费7000万元，基本预备费1600万元，价差预备费1700万元，建设期利息1500万元。该建设项 目的工程费用为（ ）万元。',
+    options: ["15000", "32000", "25000", "33600"],
+    answer: [2],
+    page: 'p.157-187',
+    knowledge: '13.5.2 价差预备费\n价差预备费是指为在建设期内利率、汇率或价格等因素的变化而预留的可能增加\n的费用，亦称为价格变动不可预见费。价差预备费的内容包括:人工、设备、材料、施\n工机具的价差费，建筑安装工程费及工程建设其他费用调整，利率、汇率调整等增加的\n费用。\n价差预备费计算公式为:\n+ + +\nP 二三 ]1[ ( 1 f)\'" ( 1 f)05 ( 1 f)叫一1 ] ( 13.5-2)\n式中 P一一价差预备费;\nn一一建设期年份数;\nt一一建设期第 t年;\nIr--建设期第 t年的投资计划额，包括工程费用、工程建设其他费用及基本预\n备费，即第 t年的静态技资计划额;\n+\nf一一投资价格指数，按国家颁布的计取，计算式中( 1 f)05表示建设期第 t年\n当年投资分期均匀投入考虑涨价的幅度，对设计建设周期较短的项目价差\n预备费计算公式可简化处理;特殊项目或必要时可进行项目未来价差分析\n预测，确定各时期投资价格指数;\nm--建设前期年限(从编制概算到开工建设年数)。\n【例 13.5-1】某建设项目建安工程费 10000 万元，设备购置费 6000 万元，工程建\n设其他费用 4000 万元，已知基本预备费率 5%，项目建设前期年限为 1 年，建设期为 3\n\n184 第3篇工程计价\n年，各年投资计划额为:第一年完成投资 20%，第二年 60%，第三年 20%。 年均投资\n价格上涨率为 6%。 请计算建设项目建设期间价差预备费。\n解:基本预备费= (10000 + 6000 + 4000) x 5% = 1000万元\n静态技资= 10000 + 6000 + 4000 + 1000 = 21000 万元\n建设期第一年完成投资= 21000 x 20% = 4200 万元\n第一年价差预备费为 P1 二 11 [ ( 1 + f) ( 1 + f)05 - 1 ] = 383.6万元...',
+    memory: '重点：价差预备费是指为在建设期内利率、汇率或价格等因素的变化而预留的可能增加',
+    explanation: '工程费用=设备及工器具购置费+建筑安装工程费=100000+13000+2000=25000万元。'
+  },
+  {
+    type: 'single',
+    question: '下列建设项目投资中，属于动态投资的是（ ）。',
+    options: ["建设期利息", "设备及工器具购置费", "铺底流动资金", "基本预备费"],
+    answer: [0],
+    page: 'p.157-187',
+    knowledge: '13.7.2 流动资金\n流动资金指为进行正常生产运营，用于购买原材料、燃料，支付工资及其他经营\n费用等所需的周转资金。 在可行性研究阶段可根据需要计为全部流动资金，在初步设计\n及以后阶段可根据需要计为铺底流动资金。 铺底流动资金是指经营性建设项目为保证初\n期生产和经营正常进行所需的流动资金，并按规定在建设期列入建设项目总投资的流动\n资金， 一般按全部流动资金的 30% 计算。\n流动资金的估算方法有扩大指标估算法和分项详细估算法两种。\n1. 扩大指标估算法\n扩大指标估算法是参照同类企业的流动资金占营业收入、经营成本的比例或者是\n单位产量占营运资金的数额估算流动资金，并按以下公式计算:\n流动资金额=各种费用基数×相应的流动资金所占比例(或占营运资金的数额)\n( 13.7-2)\n式中，各种费用基数是指年营业收入、 年经营成本或年产量等。\n2. 分项详细估算法\n分项详细估算法可简化计算，其公式为:\n流动资金=流动资产一流动负债 ( 13.7-3 )\n流动资产=应收账款十预付账款+存货+库存现金 ( 13.7-4 )\n流动负债=应付账款+预收账款 ( 13.7-5 )',
+    memory: '要点：流动资金指为进行正常生产运营，用于购买原材料、燃料，支付工资及其他经营',
+    explanation: '动态投资部分主要包括价差预备费和建设期利息。所以本题选择A。'
+  },
+  {
+    type: 'single',
+    question: '某进口机电设备，离岸价1500万，国外运费75万，国外运输保险费3.16万，银行财务费6万，外贸 手续费22.9万，关税税率8%，增值税率13%，国内运杂费率3%，设置购置费(含增值税)为（ ）。',
+    options: ["1955.729", "2002.231", "1999.886", "2013.533"],
+    answer: [3],
+    page: 'p.157-187',
+    knowledge: '之和，各费用项目均以包含增值税进项税额的含税价格计算。\n13.7\n建设期利息与流动资金计算',
+    memory: '要点：之和，各费用项目均以包含增值税进项税额的含税价格计算。',
+    explanation: '①到岸价=1500+75+3.16=1578.16万元 ②银行财务费=6万元 ③外贸手续费=22.9万元 ④关税=1578.16×8%=126.2528万元 ⑤增值税=（1578.16+126.2528）×13%=221.5737万元 抵岸价=1578.16+6+22.9+126.2528+221.5737=1954.8865万元 运杂费：（1578.16+6+22.9+126.2528+221.5737）×3%=58.6465万元 设备购置费合计：1954.8865+58.6465=2013.533'
+  },
+  {
+    type: 'multi',
+    question: '企业购置一套达到固定资产标准的设备，则下列支出中应计入该项固定资产原值的有（ ）。',
+    options: ["企业采购人员基础工资", "设备联合试运转费", "设备购买价格", "设备运杂费", "设备安装费"],
+    answer: [2, 3, 4],
+    page: 'p.157-187',
+    knowledge: '称为设备购置费。 设备购置费由设备原价及设备运杂费构成。 设备原价指国内采购设备\n的出厂(场)价格，或国外采购设备的抵岸价格。 其计算公式为:\n设备购置费=设备原价(或进口设备抵岸价)+设备运杂费 ( 13.2-1 )\n上式中，设备原价指国内采购设备的出厂(场)价格，或国外采购设备的抵岸价\n格;设备运杂费指除设备原价之外的关于设备采购、运输、途中包装及仓库保管等方面\n支出费用的总和。',
+    memory: '要点：称为设备购置费。 设备购置费由设备原价及设备运杂费构成。 设备原价指国内采购设备 | 多选题，逐一验证各选项。',
+    explanation: '外购固定资产原值包括：购买价款、相关税费、使固定资产达到预定可使用状态前所发生 的可归属于该项资产的运输费、装卸费、安装费和专业人员服务费等。所以本题选择CDE。'
+  },
+  {
+    type: 'multi',
+    question: '从事建筑安装工程施工生产的工人，工伤期间的工资属于人工费中的（ ）。',
+    options: ["特殊情况支付的工资", "计时工资", "津贴补贴", "加班加点工资"],
+    answer: [0, 3, 0],
+    page: 'p.157-187',
+    knowledge: '属生产单位工人的各项费用，由计时工资或计件工资、奖金、津贴补贴、 加班加点工资',
+    memory: '要点：属生产单位工人的各项费用，由计时工资或计件工资、奖金、津贴补贴、 加班加点工资 | 多选题，逐一验证各选项。',
+    explanation: '工伤期间的工资属于特殊情况支付的工资。所以本题选择A。'
+  },
+  {
+    type: 'single',
+    question: '施工企业采购的某建筑材料出厂价为3500元/吨，运费为400元/吨，运输损耗率为2%，采购保管费 率为5%，则计入建筑安装工程材料费的该建筑材料单价为（ ）元/吨。',
+    options: ["4176.9", "4173.0", "3748.5", "3745.0"],
+    answer: [0],
+    page: 'p.157-187',
+    knowledge: '13.2.3 设备运杂费\n设备运杂费是指设备及工器具原价(或进口设备抵岸价)、工器具及生产家具原价\n\n中未包括的包装和包装材料器具费、运输费、 装卸费、 采购费及仓库保管费、供销部门\n手续费等。 包括:\n(1)国产标准设备由设备制造厂交货地点起至工地仓库(或施工组织设计指定的\n需要安装设备的堆放地点)止所发生的运费和装卸费。\n( 2 )进口设备则由我国到岸港口、边境车站起至工地仓库(或施工组织设计指定\n的需要安装设备的堆放地点)止所发生的运费和装卸费。\n( 3 )在设备出厂价格中没有包含的设备包装和包装材料器具费。 在设备出厂价或\n进口设备价格中如已包括了此项费用，则不应重复计算。\n(4 )按有关部门规定的统一费率计算的供销部门的手续费。\n( 5 )建设单位(或工程承包公司)的采购与仓库保管费。 此项费用是指采购、验\n收、保管和收发设备所发生的各种费用，包括设备采购、保管和管理人员工资、工资附\n加费、办公费、差旅交通费、设备供应部门办公和仓库所占固定资产使用费、工具用\n具使用费、劳动保护费、检验试验费等。 这些费用可按主管部门规定的采购保管费率\n计算。\n( 6 )如果设备是由设备成套公司供应的，成套公司的服务费也应计入设备运杂\n费中。\n设备运杂费计算公式为:\n设备运杂费=设备原价(或进口设备抵岸价 )x 设备运杂费费率 ( 13.2-14)\n式中，设备运杂费费率按各部门及省、市等的规定计取。 一般来讲，沿海和交通\n便利的地区，设备运杂费费率相对低一些;内地和交通不便利的地区就要相对高一些，\n边远省份则要更高一些。 对于非标准设备，应尽量就近委托设备制造厂，以大幅度降低\n设备运杂费。 进口设备由于原价较高，国内运距较短，因而运杂费费率应适当降低。\n【例 13.2-1】某公司拟从国外进口一套机电设备，重量 1500吨，装运港船上交货价，\n即离岸价 (FOB) 为 400 万美元...',
+    memory: '要点：设备运杂费是指设备及工器具原价(或进口设备抵岸价)、工器具及生产家具原价',
+    explanation: '材料单价=（原价+运费）×（1+运输损耗费率）×（1+采购保管费率）= （3500+400）×（1+2%）×（1+5%）=4176.9元/吨。'
+  },
+  {
+    type: 'single',
+    question: '下列施工机械的相关费用中，应计入施工机械台班单价的是（ ）。',
+    options: ["安拆简单、移动需要起重机运输的轻型施工机械的安拆费及场外运费", "施工电梯的安拆费", "利用辅助设施移动的施工机械，其辅助设施的折旧、搭设和拆除费用", "自升式塔式起重机的安拆费及场外运费"],
+    answer: [0],
+    page: 'p.157-187',
+    knowledge: '安拆简单、移动需要起重机运输的轻型施工机械，其安拆费及场外运费计入台班\n单价。\n安拆费及场外运费应按下列公式计算:\n一次安拆费及场外运费×年平均安拆次数\n台班安拆费及场外运费二 ( 14.3-18)\n年工作台班\n(1)一次安拆费应包括施工现场机械安装和拆卸一次所需的人工费、材料费、机\n械费、安全监测部门的检测费及试运转费。\n( 2 )一次场外运费应包括运输、装卸、辅助材料、回程等费用。\n( 3 )年平均安拆次数按施工机械的相关技术指标，结合具体情况综合确定。\n( 4 )运输距离均按平均 30km计算。\n2) 单独计算\n( 1 )安拆复杂、移动需要起重机运输的重型施工机械，其安拆费及场外运费单独\n计算。\n\n208 第3篇 工程计价\n( 2 )利用辅助设施移动的施工机械，其辅助设施(包括轨道和枕木)等的折旧、搭\n设和拆除等费用可单独计算。\n( 3 )自升式塔式起重机、施工电梯安拆费的超高起点及其增加费，各地区、部门\n可根据具体情况确定。\n3) 不需计算\n(1)不需安拆的施工机械，不计算一次安拆费。\n( 2 )不需相关机械辅助运输的自行移动机械，不计算场外运费。\n( 3 )固定在车间的施工机械，不计算安拆费及场外运费。\n5. 人工费确定\n人工费是指机上司机(司炉)和其他操作人员的人工费。 按下列公式计算:\n/ 年制度工作日 一年工作台班飞\n台班人工费=人工消耗量×ll+ |×人工单价\n1 年工作台班 /\n( 14.3-19)\n(1)人工消耗量指机上司机(司炉)和其他操作人员工 日消耗量。\n( 2 )年制度工作日应执行编制期国家有关规定。\n( 3 )人工单价参考编制期工程造价管理机构发布的信息价格。\n【例 14.3-2】某施工机械配司机 1 人，当年制度工作日为 250 天，年工作台班为\n220 台班，人工单价为 150元。 求该机械的人工费为多少?\n250- 220 \\\n解:人工...',
+    memory: '要点：安拆简单、移动需要起重机运输的轻型施工机械，其安拆费及场外运费计入台班',
+    explanation: '安拆简单、移动需要起重机运输的轻型施工机械，其安拆费及场外运费计入台班单价。'
+  },
+  {
+    type: 'single',
+    question: '在进行投标报价时，对于措施项目中的已完工程及设备保护费。适宜采用的计算方法是（ ）。',
+    options: ["工程量乘以综合单价", "分包价格加上管理费", "分包价格加上风险费", "计算基数乘以费率"],
+    answer: [3],
+    page: 'p.157-187',
+    knowledge: '13.2.1 国产设备及工器具原价\n国产设备又分国产标准设备和国产非标准设备。 国产标准设备是指按照主管部门\n颁布的标准图纸和技术要求，由设备生产厂批量生产的，符合国家质量检验标准的设\n备;非标准设备是指国家尚无定型标准，各设备生产厂不可能在工艺过程中采用批量生\n产，只能按一次订货，并根据具体的设备图纸制造的设备。 同时按照设备来源也分为外\n购设备和自制设备。 外购设备是指由设备生产厂制造，符合规定标准的设备;自制设备',
+    memory: '要点：国产设备又分国产标准设备和国产非标准设备。 国产标准设备是指按照主管部门',
+    explanation: '国家计算标准规定不宜计量的措施项目计算方法如下：已完工程及设备保护费=计算基数× 已完工程及设备保护费费率（％)'
+  },
+  {
+    type: 'single',
+    question: '建筑工人实名制管理费应计入（ ）。',
+    options: ["规费", "其他项目费", "措施项目费", "分部分项工程费"],
+    answer: [2],
+    page: 'p.157-187',
+    knowledge: '利润 其他项目费\n「养老保险费\n卡-失业保险费\n社会保险费一一一←医疗保险费\n规费 卜生育保险费\n住房公积金 L工伤保险费\n税金\n图 13.3-1 按费用构成要素划分的建筑安装t程费用项目组成\n1. 人工费\n人工费是指按工资总额构成规定，支付给从事建筑安装工程施工的生产工人和附\n属生产单位工人的各项费用，由计时工资或计件工资、奖金、津贴补贴、 加班加点工资',
+    memory: '要点：社会保险费一一一←医疗保险费',
+    explanation: '建筑工人实名制管理费属于安全文明施工费，应计入措施项目费。所以本题选择C。'
+  },
+  {
+    type: 'single',
+    question: '下列费用项目中，属于施工企业管理费的是（ ）。',
+    options: ["生产工人津贴", "短期借款利息支出", "已完工程保护费", "劳动保护费"],
+    answer: [3],
+    page: 'p.157-187',
+    knowledge: '劳动保护费\n检验试验费\n工会经费\n职工教育经费\n财产保险费\n财务费\n税金\n城市维护建设税\n教育费附加\n地方教育附加\n其他\n利润 其他项目费\n「养老保险费\n卡-失业保险费\n社会保险费一一一←医疗保险费\n规费 卜生育保险费\n住房公积金 L工伤保险费\n税金\n图 13.3-1 按费用构成要素划分的建筑安装t程费用项目组成\n1. 人工费\n人工费是指按工资总额构成规定，支付给从事建筑安装工程施工的生产工人和附\n属生产单位工人的各项费用，由计时工资或计件工资、奖金、津贴补贴、 加班加点工资',
+    memory: '要点：社会保险费一一一←医疗保险费',
+    explanation: '生产工人津贴属于人工费，已完工程保护费属于造价要素划分标准下的措施项目费。短期 借款利息支出属于财务费用，不属于企业管理费，也不属于建安费。所以本题选择D。'
+  },
+  {
+    type: 'single',
+    question: '塔式起重机自停放地点运至施工现场的运输、拆卸、安装的费用属于（ ）。',
+    options: ["施工机械使用费", "二次搬运费", "固定资产使用费", "大型机械进出场及安拆费"],
+    answer: [3],
+    page: 'p.157-187',
+    knowledge: '工要 固定资产使用费\n程素\n工具用具使用费\n费划\n分 企业管理费 劳动保险和职工福利费\n劳动保护费\n检验试验费\n工会经费\n职工教育经费\n财产保险费\n财务费\n税金\n城市维护建设税\n教育费附加\n地方教育附加\n其他\n利润 其他项目费\n「养老保险费\n卡-失业保险费\n社会保险费一一一←医疗保险费\n规费 卜生育保险费\n住房公积金 L工伤保险费\n税金\n图 13.3-1 按费用构成要素划分的建筑安装t程费用项目组成\n1. 人工费\n人工费是指按工资总额构成规定，支付给从事建筑安装工程施工的生产工人和附\n属生产单位工人的各项费用，由计时工资或计件工资、奖金、津贴补贴、 加班加点工资',
+    memory: '要点：分 企业管理费 劳动保险和职工福利费',
+    explanation: '塔式起重机属于大型机械，其运输、拆卸和安装费用不包括在施工机械使用费中，属于大 型机械进出场及安拆费。所以本题选D。'
+  },
+  {
+    type: 'single',
+    question: '施工现场设立的安全警示标志，现场围挡等所需的费用属于（ ）费用。',
+    options: ["措施项目", "分部分项工程", "零星项目Kimmy好帅", "其他项目"],
+    answer: [0],
+    page: 'p.157-187',
+    knowledge: '利润 其他项目费\n「养老保险费\n卡-失业保险费\n社会保险费一一一←医疗保险费\n规费 卜生育保险费\n住房公积金 L工伤保险费\n税金\n图 13.3-1 按费用构成要素划分的建筑安装t程费用项目组成\n1. 人工费\n人工费是指按工资总额构成规定，支付给从事建筑安装工程施工的生产工人和附\n属生产单位工人的各项费用，由计时工资或计件工资、奖金、津贴补贴、 加班加点工资',
+    memory: '要点：社会保险费一一一←医疗保险费',
+    explanation: '施工现场设立的安全警示标志，现场围挡等所需的费用属于安全文明施工费，属于措施项 目费。所以本题选择A。'
+  },
+  {
+    type: 'single',
+    question: '工程总承包人按照合同的约定对招标人依法单独发包的专业工程承包人提供了现场垂直运输设 备，由此发生的费用属于（ ）。',
+    options: ["总承包服务费", "现场管理费", "企业管理费", "暂列金额"],
+    answer: [0],
+    page: 'p.157-187',
+    knowledge: '总承包服务费\n才失业保险费\n社会保险费 医疗保险费\n规费 H 生育保险费\n住房公积金 工伤保险费\n税金\n图 13.3-2 按造价形成划分的建筑安装工程费用项目构成\n( 1 )安全文明施工费:是指施工现场为达到环保要求、文明施工、安全施工所需\n要的环境保护费、文明施工费、安全施工费及临时设施费、建筑工人实名制管理费。 其\n中，临时设施费:是指施工企业为进行建设工程施工所必须搭设的生活和生产用的临时\n建筑物、构筑物和其他临时设施费用，包括临时设施的搭设、维修、拆除、清理费或摊\n销费等。\n(2) 夜间施工增加费:是指因夜间施工所发生的夜班补助费、夜间施工降效、夜\n间施工照明设备摊销及照明用电等费用。\n( 3 )二次搬运费:是指因施工场地条件限制而发生的材料、构配件、 半成品等一\n次运输不能到达堆放地点，必须进行二次或多次搬运所发生的费用。\n( 4 )冬雨季施工增加费: 是指在冬季或雨季施工需增加的临时设施、 防滑、 排除\n雨雪，人工及施工机械效率降低等费用。\n( 5 )已完工程及设备保护费:是指竣工验收前，对已完工程及设备采取的必要保\n护措施所发生的费用。',
+    memory: '要点：社会保险费 医疗保险费',
+    explanation: '总承包服务费是为了解决招标人在法律、法规允许的条件下进行专业工程发包以及自行采 购供应材料、设备时，要求总承包人对发包的专业工程提供协调和配合服务（如分包人使用总包人的脚 手架等）；对供应的材料、设备提供收、发和保管服务以及对施工现场进行统一管理；对竣工资料进行 统一汇总整理等发生并向总承包人支付的费用。所以本题选择A。'
+  },
+  {
+    type: 'multi',
+    question: '下列费用中，属于工程建设其他费的有（ ）。',
+    options: ["生态补偿费", "施工工人临时宿舍建设费", "环境影响评价费", "暂列金额", "暂估价"],
+    answer: [0, 2],
+    page: 'p.157-187',
+    knowledge: '其他项目费由暂列金额、计日工和总承包服务费构成。\n(1)暂列金额:是指发包人在工程量清单中暂定并包括在工程合同价款中的一笔\n款项。用于施工合同签订时尚未确定或者不可预见的所需材料、工程设备、服务的采\n购，施工中可能发生的工程变更、合同约定调整因素出现时的工程价款调整以及发生的\n索赔、现场签证确认等的费用。\n暂列金额由发包人根据工程特点，按有关计价规定估算，施工过程中由发包人掌\n握使用、扣除合同价款调整后如有余额，归发包人。\n( 2 )计日工:是指在施工过程中，承包人完成发包人提出的施工图纸以外的零星\n\n172 第3篇工程计价\n项目或工作所需的费用。\n计日工由发包人和承包人按施工过程中的签证计价。\n( 3 )总承包服务费:是指总承包人为配合、协调发包人进行的专业工程发包，对\n发包人自行采购的材料、工程设备等进行保管以及施工现场管理、竣工资料汇总整理等\n服务所需的费用。\n总承包服务费由发包人在最高投标限价中根据总包服务范围和有关计价规定编制，\n承包人投标时自主报价，施工过程中按签约合同价执行。\n4. 规费和税金\n规费和税金的构成和计算与前述按费用构成要素划分的建筑安装工程费构成和计\n算相同。 建设项目工程发包人和承包人均应按照省、自治区、直辖市或行业建设主管部\n门发布的标准计算规费和税金，不得作为竞争性费用。\n13.4\n工程建设其他费构成及计算\n工程建设其他费主要包括:土地使用费和其他补偿费、建设管理费、前期工作咨\n询费、专项评价费、研究试验费、勘察设计费、场地准备费和临时设施费、引进技术和\n进口设备材料其他费、恃殊设备安全监督检验费、市政公用配套设施费、联合试运转\n费、工程保险费、专利及专有技术使用费、生产准备费、其他费用等。 工程建设其他费\n必须或应该发生时计费，不发生时不计费;若遇地方政策规定需要增加的费用，应按地\n方规定执行。',
+    memory: '要点：其他项目费由暂列金额、计日工和总承包服务费构成。 | 多选题，逐一验证各选项。',
+    explanation: '工程建设其他费主要包括：土地使用费和其他补偿费、建设管理费、前期工作咨询费、专 项评价费、研究试验费、勘察设计费、场地准备费和临时设施费、引进技术和进口设备材料其他费、特 殊设备安全监督检验费、市政公用配套设施费、联合试运转费、工程保险费、专利及专有技术使用费、 生产准备费、其他费用等。工程建设其他费必须或应该发生时计费，不发生时不计费；若遇地方政策规 定需要增加的费用，应按地方规定执行。'
+  },
+  {
+    type: 'single',
+    question: '发包人为验证某结构构件的安全性，要求承包人对结构件进行破坏性试验发生的费用属于（ ）。',
+    options: ["研究试验费", "固定资产使用费", "施工机具校验费", "检验试验费"],
+    answer: [0],
+    page: 'p.157-187',
+    knowledge: '工要 固定资产使用费\n程素\n工具用具使用费\n费划\n分 企业管理费 劳动保险和职工福利费\n劳动保护费\n检验试验费\n工会经费\n职工教育经费\n财产保险费\n财务费\n税金\n城市维护建设税\n教育费附加\n地方教育附加\n其他\n利润 其他项目费\n「养老保险费\n卡-失业保险费\n社会保险费一一一←医疗保险费\n规费 卜生育保险费\n住房公积金 L工伤保险费\n税金\n图 13.3-1 按费用构成要素划分的建筑安装t程费用项目组成\n1. 人工费\n人工费是指按工资总额构成规定，支付给从事建筑安装工程施工的生产工人和附\n属生产单位工人的各项费用，由计时工资或计件工资、奖金、津贴补贴、 加班加点工资',
+    memory: '要点：分 企业管理费 劳动保险和职工福利费',
+    explanation: '研究试验费指为建设项目提供或验证设计数据、资料等进行必要的研究试验及按照相关规 定在建设过程中必须进行试验、验证所需的费用(如桩基检测费、深基坑监测费等)。包含项目所在地规 定应由建设单位承担的工程检测费用，或自行或委托其 他部门的专题研究、试验所需的人工费、材料 费、试验设备及仪器使用费等。'
+  },
+  {
+    type: 'multi',
+    question: '关于联合试运转费的说法，正确的（ ）。',
+    options: ["不发生试运转或试运转收入大于费用支出的工程，不列联合试运转费", "当联合试运转收入小于试运转支出时，联合试运转费=联合试运转费用支出-联合试运转收入", "联合试运转费包括在试运转中暴露出来的因施工原因发生的处理费用", "联合试运转费包括单台设备的调试费用", "联合试运转支出包括施工单位参加试运转的人工费、专家指导费"],
+    answer: [0, 1, 4],
+    page: 'p.157-187',
+    knowledge: '13.4.11 联合试运转费\n( 1 )费用内容:指新建或新增加生产能力的工程项目，在交付生产前按照设计文\n件规定的工程质量标准和技术要求， 对整个生产线或装置进行负荷联合试运转所发生的\n费用净支出(试运转支出大于收入的差额部分费用)。 包括试运转所需材料、燃料及动\n力消耗、 低值易耗品、其他物料消耗、工具用具使用费、 机械使用费、 联合试运转人员\n工资、非建设单位参加试运转人工费、专家指导费以及必要的工业炉烘炉费等。\n( 2 )计算方法:\n联合试运转费=联合试运转支出一联合试运转收入 ( 13.4-3 )\n不发生试运转或试运转收入大于(或等于)费用支出的工程，不列此项费用。\n个别新工艺、新产品项目联合试运转发生的费用由建设单位组织编制投料试车计\n划和预算，经投资主管部门审定后列入设计概算。\n联合试运转费不包括应由设备安装工程费用开支的单机试车及空载试车费用， 以\n及在试运转中暴露出来的因施工原因或设备缺陷等发生的处理费用。\n( 3 )试运行期应按下列规定确定:\n①引进国外设备项目按建设合同中规定的试运行期执行，国内一般性建设项目试\n运行期原则上应按批准的设计文件所规定的期限执行。\n②个别行业的建设项目试运行期需要超过规定试运行期的 应报项目设计文件审\n批机关批准。\n③试运行期一经确定，各建设单位应严格按规定执行，不得擅自缩短或延长。',
+    memory: '要点：( 1 )费用内容:指新建或新增加生产能力的工程项目，在交付生产前按照设计文 | 多选题，逐一验证各选项。',
+    explanation: '联合试运转费不包括应由设备安装工程费开支的调试及试车费用，以及在试运转中暴露出 来的因施工原因或设备缺陷等发生的处理费用，故CD错误。本题选ABE。'
+  },
+  {
+    type: 'single',
+    question: '建设单位对设计方案进行评审而发生的费用应计入工程建设其他费用中的（ ）。',
+    options: ["专项评价费", "勘察设计费", "工程监理费", "建设管理费"],
+    answer: [3],
+    page: 'p.157-187',
+    knowledge: '询费、专项评价费、研究试验费、勘察设计费、场地准备费和临时设施费、引进技术和\n进口设备材料其他费、恃殊设备安全监督检验费、市政公用配套设施费、联合试运转\n费、工程保险费、专利及专有技术使用费、生产准备费、其他费用等。 工程建设其他费\n必须或应该发生时计费，不发生时不计费;若遇地方政策规定需要增加的费用，应按地\n方规定执行。',
+    memory: '要点：询费、专项评价费、研究试验费、勘察设计费、场地准备费和临时设施费、引进技术和',
+    explanation: '建设管理费是指建设单位为组织完成工程项目建设，在建设期内发生的各类管理性费用， 包括建设单位管理费(项目建设管理费)、工程监理费、设备监造费、招标投标费(招标代理费)、设计评 审费、特殊项目定额研究及测定费、其他咨询费、印花 税等。所以本题选择D。'
+  },
+  {
+    type: 'single',
+    question: '某建设工程项目的设备及工器具购置费为2500万元，建筑安装工程费为2000万元，工程建设其他 费为1500万元，基本预备费率为10%，则该项目的基本预备费为（ ）万元。',
+    options: ["600", "200", "400", "450"],
+    answer: [0],
+    page: 'p.157-187',
+    knowledge: '工程建设其他费构成及计算\n工程建设其他费主要包括:土地使用费和其他补偿费、建设管理费、前期工作咨\n询费、专项评价费、研究试验费、勘察设计费、场地准备费和临时设施费、引进技术和\n进口设备材料其他费、恃殊设备安全监督检验费、市政公用配套设施费、联合试运转\n费、工程保险费、专利及专有技术使用费、生产准备费、其他费用等。 工程建设其他费\n必须或应该发生时计费，不发生时不计费;若遇地方政策规定需要增加的费用，应按地\n方规定执行。',
+    memory: '重点：工程建设其他费构成及计算',
+    explanation: '该项目的基本预备费=（工程费用+工程建设其他费用）×基本预备费率 =（2500+2000+1500）×10%=600万元，所以本题选择A。'
+  },
+  {
+    type: 'multi',
+    question: '某建设工程项目在建设初期估算的建筑安装工程费、设备及工器具购置费为5000万元，按照项目 进度计划，建设期为2年，第1年投资2000万元，第2年投资3000万元，预计建设期内价格总水平上涨率为 5%，则该项目的涨价预备费估算是（ ）万元。',
+    options: ["250.00", "307.50", "277.18", "512.50"],
+    answer: [2, 3, 0],
+    page: 'p.157-187',
+    knowledge: '13.5.2 价差预备费\n价差预备费是指为在建设期内利率、汇率或价格等因素的变化而预留的可能增加\n的费用，亦称为价格变动不可预见费。价差预备费的内容包括:人工、设备、材料、施\n工机具的价差费，建筑安装工程费及工程建设其他费用调整，利率、汇率调整等增加的\n费用。\n价差预备费计算公式为:\n+ + +\nP 二三 ]1[ ( 1 f)\'" ( 1 f)05 ( 1 f)叫一1 ] ( 13.5-2)\n式中 P一一价差预备费;\nn一一建设期年份数;\nt一一建设期第 t年;\nIr--建设期第 t年的投资计划额，包括工程费用、工程建设其他费用及基本预\n备费，即第 t年的静态技资计划额;\n+\nf一一投资价格指数，按国家颁布的计取，计算式中( 1 f)05表示建设期第 t年\n当年投资分期均匀投入考虑涨价的幅度，对设计建设周期较短的项目价差\n预备费计算公式可简化处理;特殊项目或必要时可进行项目未来价差分析\n预测，确定各时期投资价格指数;\nm--建设前期年限(从编制概算到开工建设年数)。\n【例 13.5-1】某建设项目建安工程费 10000 万元，设备购置费 6000 万元，工程建\n设其他费用 4000 万元，已知基本预备费率 5%，项目建设前期年限为 1 年，建设期为 3\n\n184 第3篇工程计价\n年，各年投资计划额为:第一年完成投资 20%，第二年 60%，第三年 20%。 年均投资\n价格上涨率为 6%。 请计算建设项目建设期间价差预备费。\n解:基本预备费= (10000 + 6000 + 4000) x 5% = 1000万元\n静态技资= 10000 + 6000 + 4000 + 1000 = 21000 万元\n建设期第一年完成投资= 21000 x 20% = 4200 万元\n第一年价差预备费为 P1 二 11 [ ( 1 + f) ( 1 + f)05 - 1 ] = 383.6万元...',
+    memory: '多选题，逐一验证各选项。',
+    explanation: '第1年的涨价预备费： 2000×[（1+5%）0.5-1]=49.39（万元）， 第2年的涨价预备费： 3000×[（1+5%）0.5×（1+5%）1-1]=227.79（万元）。 因此，该项目第1、2年的涨价预备费=49.39+227.79=277.18（万元）。'
+  },
+  {
+    type: 'single',
+    question: '某项目建设期为2年，共向银行借款20000万元，借款年有效利率为6%。第1和第2年借款比例分别 为45%和55%。借款在各年内均衡，建设期内只计息不付息。则编制设计概算时该项目建设期利息总和为 （ ）万元。',
+    options: ["1156.2", "600.0", "886.2", "1772.4"],
+    answer: [0],
+    page: 'p.157-187',
+    knowledge: '4.1.1 设备磨损的类型\n1 有形磨损(又称物质磨损)\n设备在使用过程中受外力作用或自然环境影响而导致的变形或损坏称为设备的有\n形磨损或物质磨损。 设备有形磨损可以分为第 I 类有形磨损和第E类有形磨损。\n1)第 I 类有形磨损\n设备在使用过程中，因受到外力作用导致实体产生的磨损、变形或损坏，称为第\nI 类有形磨损。 这类磨损的程度与设备使用强度和使用时间长短有关，也是引起设备有\n形磨损的主要原因。 通常表现为以下情况:①设备零部件的原始尺寸或形状发生变化;\n②设备零部件的精度降低;③设备零部件损坏。\n第 I 类有形磨损可以使设备零部件精度降低，劳动生产率下降。当此类磨损达到\n一定程度时，整个设备的功能就会下降，导致设备故障频发，产品废品率提高，设备运\n行费增加，甚至难以维持正常工作，进而失去使用价值。\n2) 第E类有形磨损\n设备在闲置过程中，因受自然力作用而导致的实体磨损，如金属性零部件生锈、\n腐蚀、橡胶件老化等，称为第 E类有形磨损。 此类磨损与设备闲置的时间长短和所处环\n境有关，与设备生产过程中的使用程度无关。 因此，设备闲置或者封存不使用同样会产\n生有形磨损，设备闲置时间过长会丧失精度和工作能力，进而失去使用价值。\n上述两类有形磨损都会造成设备的性能、精度和生产效率等降低，使设备的运行\n费用和维修费用增加，导致设备使用价值降低或者丧失。\n2. 无形磨损(又称精神磨损、经济磨损)\n设备无形磨损是指由于科学技术进步，相同结构设备的再生产价值下降或出现性\n能更完善、生产效率更高的新设备，使原有设备发生的贬值。 元形磨损不改变设备实体\n形态，仅表现为设备价值的贬值，无形磨损按形成原因分为第 I 类元形磨损和第 E类无\n\n40 第才篇工程经济\n形磨损。\n1)第 I 类无形磨损\n受科学技术进步的影响，设备制造工艺不断改进和劳动生产效率不断提高，使生\n产同样结构或性能的设备所需...',
+    memory: '重点：1 有形磨损(又称物质磨损)',
+    explanation: '第一年利息：20000×45%×0.5×6%=270万元 第二年利息：（20000×45%+270+20000×55%×0.5）×6%=886.2万元 建设期利息=270+886.2=1156.2万元。所以本题选择A。'
+  },
+  {
+    type: 'single',
+    question: '可作为建筑企业施工项目投标报价依据的定额是（ ）。',
+    options: ["概算定额", "施工定额", "预算定额", "概算指标"],
+    answer: [1],
+    page: 'p.189-222',
+    knowledge: '( 4 )概算指标。 概算指标是以单位工程为对象，指完成规定计量单位的合格单位\n工程资源消耗的经济指标。 概算指标是一种计价定额，一般以建筑面积、体积或成套设\n备装置的台或组等为计量单位，基本反映完成单位工程的相应费用指标，也可以表现其\n人工、材料、 机具的消耗量。概算指标是概算定额的扩大与合井，一般是在概算定额和\n预算定额的基础上编制。 概算指标的设定和初步设计的深度相适应，主要用于编制初步\n设计概算，是设计单位编制设计概算或建设单位编制年度投资计划的依据，也可作为编\n制估算指标的基础。\n( 5 )投资估算指标。 投资估算指标是以建设项目 、单项工程、 单位工程为对象，反\n映其建设总投资及其各项费用构成的经济指标。 投资估算指标也是一种计价定额，基本\n反映建设项目、单项工程、 单位工程的相应费用指标，也可以反映其人工、 材料、 机具\n消耗量，包括建设项目综合估算指标、 单项工程估算指标和单位工程估算指标。 投资估\n算指标主要用于编制投资估算。',
+    memory: '要点：( 4 )概算指标。 概算指标是以单位工程为对象，指完成规定计量单位的合格单位',
+    explanation: '施工定额是施工企业进行施工组织、成本管理、经济核算和投标报价的重要依据。所以本 题选择B。'
+  },
+  {
+    type: 'single',
+    question: '施工企业可以直接用来编制施工作业计划、签发施工任务单的定额是（ ）。',
+    options: ["预算定额", "概算定额", "施工定额", "工器具定额"],
+    answer: [2],
+    page: 'p.189-222',
+    knowledge: '安装工程费用定额、工器具定额以及工程建设其他费用定额等。\n(1)建筑工程定额。建筑工程定额是建筑工程的施工定额、预算定额、概算定额\n和概算指标的统称。 建筑工程一般是指建筑物、 构筑物及与其配套的线路、 管道等的建\n造、 装饰等工程。建筑工程定额如:建筑及装饰工程定额、 房屋修缮工程定额、 市政工\n程定额等。\n(2)设备安装工程定额。 设备安装工程定额是设备安装工程的施工定额、预算定\n额、概算定额和概算指标的统称。 设备安装工程一般是指设备、工艺设施及其附属物的\n组合、装配、调试等工程。设备安装工程定额如:电气设备安装工程定额、工业管道安\n装工程定额、工艺金属结构安装工程定额等。\n( 3 )建筑安装工程费用定额。 建筑安装工程费用定额包括措施费定额、企业管理\n费定额等。\n(4 )工器具定额。工器具定额是为新建或扩建项目投产运转首次配置的工具、器\n具数量标准。\n( 5 )工程建设其他费用定额。 工程建设其他费用定额是独立于建筑工程定额、设备\n安装工程定额、建筑安装工程费用定额和工器具定额之外的工程其他费用开支的标准。\n工程建设其他费用定额是按各项独立费用分别编制的，以便合理控制这些费用的开支。\n14.2\n人工、材料与施工机具台班消耗量确定\n14.2.丁 人工定额消耗量确定\n1. 人工定额编制的主要工作\n人工定额反映生产工人在正常施工条件下的劳动效率，表明每个工人在单位时间\n内为生产合格产品所必须消耗的劳动时间，或者在一定的劳动时间内所生产的合格产品\n的数量。 编制人工定额的主要工作包括拟定正常的施工作业条件和测定定额时间。\n\n才94 第3篇 工 程 计 价\n(1)拟定正常的施工作业条件\n拟定正常的施工条件，就是要规定执行定额时应该具备的前提条件，正常施工条\n件若不能满足，则可能达不到定额中的劳动消耗量标准，因此，正确拟定正常的施工条\n件有利于定额的实施。 拟定正常的施工条件包...',
+    memory: '要点：安装工程费用定额、工器具定额以及工程建设其他费用定额等。',
+    explanation: '在建设工程定额中，施工定额以分部分项工程为对象，也是施工承包企业编制施工作业计 划、签发施工任务单等基础。所以本题选择C。'
+  },
+  {
+    type: 'single',
+    question: '编制和应用施工定额之所以有利于推广先进技术是因为（ ）。',
+    options: ["施工定额是强制实施的", "施工定额是工程定额体系的基础", "施工定额水平本身包含成熟先进的施工技术", "施工定额是用先进的技术方法测定出来的"],
+    answer: [2],
+    page: 'p.189-222',
+    knowledge: '1.1.1 利息与利率\n1. 利息的含义\n在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所\n获资金数额的部分，称为利息，是债务人按照约定的利率、计息周期和付息方式支付给\n债权人的报酬，不包括因建立债权债务关系而由债务人支付的评估费、保险费等费用，\n也不包括债权人为实现债权而产生的诉讼费、保全费、执行费等费用。 债务人最初从债\n权人所获资金数额为本金。 用公式表示为:\nI=F-P ( 1.1-1)\n式中 I一一利息;\nF一一债务人支付给债权人的资金总额，即还本付息总额;\nP一一债务人最初从债权人所获资金数额，即本金。\n资金债权债务关系中，本金、利息及资金流动关系如图1.1-1 所示。\n\n2 第1 篇 工 程经济\n2. 利息的本质\n表象上看，利息是债务人偿还资金或兑付债券时支付的资金总额超过其借款或发\n行债券所获资金的数额。 从本质上看，利息是对资金供给方(债权人)放弃一定时期资\n金使用权的补偿，即对资金供给方(债权人)丧失该时期利用资金消费、生产或投资\n权利的补偿，是资金供给者的报酬(收益)，同时也是资金需求者使用资金的代价(成\n本)。 在债权债务关系中，资金需求者不仅要支付利息，到期还需要偿还本金，因此，\n利息最终只能来源于资金发挥运营职能而产生的增值。\n本金P 本金P\n本金P\n本金P+利息I\n3. 利息对经济活动的影响\n利息在市场经济运行中会影响有关主体的行为。\n(1)影响企业行为\n利息作为资金使用成本，本质来源于企业创造的利润，因此企业必须合理利用资\n金，减少资金占用，提高资金周转效率;同时，利息水平与企业生产经营利润水平比\n较，会直接影响企业资金筹措决策。\n( 2 )影响居民资产选择行为\n居民拥有的资金，可用于消费、储蓄或投资，利息收入的高低，是居民资金使用\n方式决策的重要依据，从而影响其资产使用行为。\n( 3 )影响政府行为\n由于利息对企业和居...',
+    memory: '要点：在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所',
+    explanation: '施工定额水平中包含着已成熟的先进的施工技术和经验，工人要达到或超过定额，就必须 掌握和运用这些先进技术，如果工人想大幅度超过定额，他就必须创造性地劳动。所以本题选择C。'
+  },
+  {
+    type: 'single',
+    question: '施工企业编制人工定额时，应区分工人工作必须消耗的时间和损失时间。下列工人工作时间中， 属于必须消耗时间的是（ ）。',
+    options: ["工人偶然违背劳动纪律造成的损失时间", "材料供应不及时造成的停工时间", "劳动组织不合理引起的停工时间", "工人手工操作的辅助工作时间"],
+    answer: [3],
+    page: 'p.189-222',
+    knowledge: '14.1.1 工程造价管理标准体系\n工程造价管理标准是指除了法律、法规规范外，还应以国家标准、行业标准等规\n范性文件进行规范的工程管理和工程造价咨询行为、质量的有关技术要求。\n工程造价管理标准体系涵盖统一工程造价管理的基本术语、费用构成等的基础标准;\n规范工程造价管理行为、项目划分和工程量计算规则等的管理规范;规范各类工程造价\n成果文件编制的业务操作规程;规范工程造价咨询质量和档案质量的标准;规范工程造\n价指数发布及信息交换的信息标准等。工程造价管理标准体系的划分如图 14.1-1 所示。\n1. 基础标准\n主要包括:\n( 1 ) (工程造价术语标准>> GB/T 50875-2013;\n(2) (建设工程计价设备材料划分标准>> GB/T 50531-2009;\n( 3 )有关建设工程费用构成通则。建设工程费用构成和分类是工程计价最重要的\n基础工作，目前我国建筑安装工程费用构成仍以规范性文件"建筑安装工程费用项目组\n成"的形式来发布，执行的是《住房城乡建设部 财政部关于印发〈建筑安装工程费用\n项目组成〉的通知>> (建标( 2013 J 44 号) ，建筑安装工程费用项目组成是计算建筑安\n装工程费的最主要依据。\n2. 管理规范\n主要包括:\n( 1 ) (建设工程工程量清单计价标准>> GB/T 50500-2024;\n(2) (建设工程造价咨询规范>> GB/T 51095-2015;\n\n190 第3篇 工 程计价\n( 3 ) <<建筑工程建筑面积计算规范> GB/T 50353- 2013;\n(4 )有关建设工程工程量计算标准，包括《房屋建筑与装饰工程工程量计算标准》\nGB/T 50854-2024、《仿古建筑工程工程量计算标准> GB/T 50855-2024、《通用安装\n工程工程量计算标准> GB/T 50856-2024、《市政工程工程量计算标准> GB/T 508...',
+    memory: '要点：工程造价管理标准是指除了法律、法规规范外，还应以国家标准、行业标准等规',
+    explanation: '必须消耗的时间包括：有效工作时间（基本工作时间、辅助工作时间、准备与结束的工作 时间）、休息时间、不可避免的中断时间。故本题选择D。'
+  },
+  {
+    type: 'single',
+    question: '对于同类型产品规格多、工序复杂、工作量小的施工过程，若已有部分产品施工的人工定额，则 其他同类型产品施工人工定额的制定适宜采用的方法是（ ）。',
+    options: ["比较类推法", "技术测定法", "统计分析法", "经验估计法"],
+    answer: [0],
+    page: 'p.189-222',
+    knowledge: '( 3 ) 比较类推法\n对于同类型产品规格多、工序重复、工作量小的施工过程，常用比较类推法。 采\n用此法制定定额是以同类型工序和同类型产品的实耗工时为标准，类推出相似项目定额\n水平的方法。 此法必须掌握类似的程度和各种影响因素的异同程度。\n( 4 )经验估计法\n根据定额专业人员、经验丰富的工人和施工技术人员的实际工作经验，参考有关\n定额资料， 对施工管理组织和现场技术条件进行调查、 讨论和分析制定定额的方法， 叫\n作经验估计法。 经验估计法通常作为一次性定额使用。\n3. 工人工作时间消耗分类\n编制定额时间的前提是对工作时间按其消耗性质进行分类，研究工时消耗的数量\n及其特点。 工人在工作班内消耗的工作时间，按其消耗的性质，基本可以分为两大类:\n必需消耗的时间和损失时间。 工人工作时间的分类如图 14.2-1 所示。\n( 1 )必需消耗的时间是工人在正常施工条件下，为完成一定产品(工作任务)所\n消耗的时间。 它是制定定额的主要依据。 必需消耗的工作时间， 包括有效工作时间、休\n息时间和不可避免的中断时间。',
+    memory: '要点：( 3 ) 比较类推法',
+    explanation: '对于同类型产品规格多、工序重复、工作量小的施工过程，常用比较类推法。采用此法制 定定额是以同类型工序和同类型产品的实耗工时为准，类推出相似项目定额水平的方法。所以本题选择 A。'
+  },
+  {
+    type: 'single',
+    question: '某混凝土结构施工采用木模板。木模板一次净用量为200㎡，模板现场制作安装不可避免的损耗率 为3%，模板可周转使用5次，每次补损率为5%，该模板周转使用量为（ ）㎡。',
+    options: ["41.20", "43.20", "51.50", "49.44"],
+    answer: [3],
+    page: 'p.189-222',
+    knowledge: '14.1.1 工程造价管理标准体系\n工程造价管理标准是指除了法律、法规规范外，还应以国家标准、行业标准等规\n范性文件进行规范的工程管理和工程造价咨询行为、质量的有关技术要求。\n工程造价管理标准体系涵盖统一工程造价管理的基本术语、费用构成等的基础标准;\n规范工程造价管理行为、项目划分和工程量计算规则等的管理规范;规范各类工程造价\n成果文件编制的业务操作规程;规范工程造价咨询质量和档案质量的标准;规范工程造\n价指数发布及信息交换的信息标准等。工程造价管理标准体系的划分如图 14.1-1 所示。\n1. 基础标准\n主要包括:\n( 1 ) (工程造价术语标准>> GB/T 50875-2013;\n(2) (建设工程计价设备材料划分标准>> GB/T 50531-2009;\n( 3 )有关建设工程费用构成通则。建设工程费用构成和分类是工程计价最重要的\n基础工作，目前我国建筑安装工程费用构成仍以规范性文件"建筑安装工程费用项目组\n成"的形式来发布，执行的是《住房城乡建设部 财政部关于印发〈建筑安装工程费用\n项目组成〉的通知>> (建标( 2013 J 44 号) ，建筑安装工程费用项目组成是计算建筑安\n装工程费的最主要依据。\n2. 管理规范\n主要包括:\n( 1 ) (建设工程工程量清单计价标准>> GB/T 50500-2024;\n(2) (建设工程造价咨询规范>> GB/T 51095-2015;\n\n190 第3篇 工 程计价\n( 3 ) <<建筑工程建筑面积计算规范> GB/T 50353- 2013;\n(4 )有关建设工程工程量计算标准，包括《房屋建筑与装饰工程工程量计算标准》\nGB/T 50854-2024、《仿古建筑工程工程量计算标准> GB/T 50855-2024、《通用安装\n工程工程量计算标准> GB/T 50856-2024、《市政工程工程量计算标准> GB/T 508...',
+    memory: '要点：工程造价管理标准是指除了法律、法规规范外，还应以国家标准、行业标准等规',
+    explanation: '一次使用量=净用量×（1+操作损耗率）=200 × （1+3%）=206㎡； 补损量=206×5%×4=41.2㎡， 周转使用量=(206+41.2)/5=49.44㎡。'
+  },
+  {
+    type: 'single',
+    question: '编制压路机台班使用定额时，属于必需消耗的时间的是（ ）。',
+    options: ["施工组织不好引起的停工时间", "压路机在工作区末端调头时间", "压路机操作人员擅离岗位引起的停工时间", "暴雨时压路机的停工时间"],
+    answer: [1],
+    page: 'p.189-222',
+    knowledge: '14.1.1 工程造价管理标准体系\n工程造价管理标准是指除了法律、法规规范外，还应以国家标准、行业标准等规\n范性文件进行规范的工程管理和工程造价咨询行为、质量的有关技术要求。\n工程造价管理标准体系涵盖统一工程造价管理的基本术语、费用构成等的基础标准;\n规范工程造价管理行为、项目划分和工程量计算规则等的管理规范;规范各类工程造价\n成果文件编制的业务操作规程;规范工程造价咨询质量和档案质量的标准;规范工程造\n价指数发布及信息交换的信息标准等。工程造价管理标准体系的划分如图 14.1-1 所示。\n1. 基础标准\n主要包括:\n( 1 ) (工程造价术语标准>> GB/T 50875-2013;\n(2) (建设工程计价设备材料划分标准>> GB/T 50531-2009;\n( 3 )有关建设工程费用构成通则。建设工程费用构成和分类是工程计价最重要的\n基础工作，目前我国建筑安装工程费用构成仍以规范性文件"建筑安装工程费用项目组\n成"的形式来发布，执行的是《住房城乡建设部 财政部关于印发〈建筑安装工程费用\n项目组成〉的通知>> (建标( 2013 J 44 号) ，建筑安装工程费用项目组成是计算建筑安\n装工程费的最主要依据。\n2. 管理规范\n主要包括:\n( 1 ) (建设工程工程量清单计价标准>> GB/T 50500-2024;\n(2) (建设工程造价咨询规范>> GB/T 51095-2015;\n\n190 第3篇 工 程计价\n( 3 ) <<建筑工程建筑面积计算规范> GB/T 50353- 2013;\n(4 )有关建设工程工程量计算标准，包括《房屋建筑与装饰工程工程量计算标准》\nGB/T 50854-2024、《仿古建筑工程工程量计算标准> GB/T 50855-2024、《通用安装\n工程工程量计算标准> GB/T 50856-2024、《市政工程工程量计算标准> GB/T 508...',
+    memory: '要点：工程造价管理标准是指除了法律、法规规范外，还应以国家标准、行业标准等规',
+    explanation: '在机械工作时间分析中，不可避免的无负荷工作时间属于必需消耗的时间。例如筑路机在 工作区末端调头等。所以本题选择B。'
+  },
+  {
+    type: 'single',
+    question: '关于单位估价表的说法，正确的是（ ）。',
+    options: ["单位估价表是由单位工程单价构成的单价表", "工料单价单位估价表以施工定额为基本依据编制", "单位估价表应以全国为范围进行编制", "编制单位估价表时，材料价格应以本地区市场价格为依据 相关项目单位估价表 定定额额编编号号 0011004400001122 0011008800001177 杯杯形形混混凝凝土土基础 混混凝凝土土基础垫垫层层 项项 目 1100mm33 1100mm33 基价 (元) 2092.08 2031.43 人工费（元） 327.94 475.94 其中 材料费（元） 1689.23 1520.53 机械费（元） 74.91 34.96 预算定额基价就是预算定额分分项项工程或定额子目的单价，只包括人人工费、材材料费和施工机机具使用 费，即工料单价。 预算定额基价一般通过编制单单位位估估价价表表（下页）来确定单价，用于直接编制施工图预算。"],
+    answer: [3],
+    page: 'p.189-222',
+    knowledge: '③生产性生物资产收获的农产品，以产出或者采收过程中发生的材料费、人工费\n和分摊的间接费用等必要支出为成本。\n企业使用或者销售的存货的成本计算方法，可以在先进先出法、 加权平均法、 个\n别计价法中选用一种。 计价方法一经选用， 不得随意变更。\n9.2.3\n所得税费用的确认\n《企业所得税法》第二十二条规定的应纳税额的计算公式为:\n应纳税额=应纳税所得额×适用税率 减免税额一抵免税额 (9.2-1 )\n公式中的减免税额和抵免税额，是指依照《企业所得税法》和国务院的税收优惠规\n定减征、免征和抵免的应纳税额。',
+    memory: '要点：③生产性生物资产收获的农产品，以产出或者采收过程中发生的材料费、人工费',
+    explanation: 'A错误，单位估价表是由分部分项工程单价构成的单价表；B错误，工料单价单位估价表以 全国统一或地区通用的概算定额、预算定额或基础定额，确定人工、材料、机械台班的消耗量；C错误， 单位估价表是以一个城市或一个地区为范围进行编制，在该地区范围内适用。所以本题选择D。'
+  },
+  {
+    type: 'single',
+    question: '完成某预算定额项目单位工程量的基本用工为2.8工日，辅助用工为0.7工日，超运距用工为0.9工 日，人工幅度差系数为10%。该定额的人工工日消耗量为（ ）工日。',
+    options: ["4.84", "4.75", "4.56", "4.68"],
+    answer: [0],
+    page: 'p.189-222',
+    knowledge: '间。时间定额以工日为单位，每一工日按 8 小时计算。其计算方法如下:\n单位产品时间定额(工日) = _ 1 ( 14.2-4)\n每工日产量\n小组成员工日数总和\n或 单位产品时间定额(工日) = …\'…_._~一-_ - ( 14.2-5 )\n②产量定额。产量定额，就是在合理的劳动组织和合理使用材料的条件下，某种\n专业、某种技术等级的工人班组或个人在单位工日中所应完成的合格产品的数量。其计\n算方法如下:\n每工产量 ( 14.2-6)\n产量定额的计量单位有:米 (m)、平方米 (m2)、立方米 (m3 )、吨(t)、块、根、\n件、扇等。\n时间定额与产量定额互为倒数，即:\n时间定额=一 1 一 ( 14.2-7)\n产量定额\n产量定额=一 1 一 (\n14.2-8)\n时间定额\n( 2 )人工定额按定额的标定对象不同，又分为单项工序定额和综合定额两种，综\n\n198 第3篇 工 程计价\n合定额表示完成同一产品中的各单项(工序或工种)定额的综合。\n按工序综合的用"综合"表示，按工种综合的一般用"合计"表示。 其计算方法\n如下:\n综合时间定额=工各单项(工序)时间定额 ( 14.2-9)\n综合产量定额= 1 (142-10)\n综合时间定额(工日)\n( 3 )时间定额和产量定额都表示同一人工定额项目，它们是同一人工定额项目的两\n种不同的表现形式。 时间定额以工日为单位，综合计算方便，时间概念明确;产量定额\n则以产品数量为单位表示，具体、形象，劳动者的奋斗目标一目了然，便于分配任务。\n人工定额用复式表示法同时列出时间定额和产量定额，以便于各部门、企业根据各自的\n生产条件和要求选择使用。\n复式表示法有如下形式:\n时间定额 人工时间定额\n一一一一 或 一一 一一一一\n每工产量 机械 台班产量',
+    memory: '要点：间。时间定额以工日为单位，每一工日按 8 小时计算。其计算方法如下:',
+    explanation: '人工工日消耗量=（2.8+0.7+0.9）×（1+10%）=4.84，所以本题选择A。 第十十五五章 设计概算算与施工图预算'
+  },
+  {
+    type: 'multi',
+    question: '某医院建设项目包括住院楼、科研楼、门诊楼等单项工程，关于该医院建设项目总概算的说法， 正确的有（ ）。',
+    options: ["总概算应不含价差预备费概算", "总概算等于各单项工程综合概算之和", "总概算应包含项目前期工作费", "总概算应采用二级概算形式编制", "总概算表应反映静态投资和动态投资两部分"],
+    answer: [2, 4, 3, 0, 4],
+    page: 'p.189-222',
+    knowledge: '14.1.1 工程造价管理标准体系\n工程造价管理标准是指除了法律、法规规范外，还应以国家标准、行业标准等规\n范性文件进行规范的工程管理和工程造价咨询行为、质量的有关技术要求。\n工程造价管理标准体系涵盖统一工程造价管理的基本术语、费用构成等的基础标准;\n规范工程造价管理行为、项目划分和工程量计算规则等的管理规范;规范各类工程造价\n成果文件编制的业务操作规程;规范工程造价咨询质量和档案质量的标准;规范工程造\n价指数发布及信息交换的信息标准等。工程造价管理标准体系的划分如图 14.1-1 所示。\n1. 基础标准\n主要包括:\n( 1 ) (工程造价术语标准>> GB/T 50875-2013;\n(2) (建设工程计价设备材料划分标准>> GB/T 50531-2009;\n( 3 )有关建设工程费用构成通则。建设工程费用构成和分类是工程计价最重要的\n基础工作，目前我国建筑安装工程费用构成仍以规范性文件"建筑安装工程费用项目组\n成"的形式来发布，执行的是《住房城乡建设部 财政部关于印发〈建筑安装工程费用\n项目组成〉的通知>> (建标( 2013 J 44 号) ，建筑安装工程费用项目组成是计算建筑安\n装工程费的最主要依据。\n2. 管理规范\n主要包括:\n( 1 ) (建设工程工程量清单计价标准>> GB/T 50500-2024;\n(2) (建设工程造价咨询规范>> GB/T 51095-2015;\n\n190 第3篇 工 程计价\n( 3 ) <<建筑工程建筑面积计算规范> GB/T 50353- 2013;\n(4 )有关建设工程工程量计算标准，包括《房屋建筑与装饰工程工程量计算标准》\nGB/T 50854-2024、《仿古建筑工程工程量计算标准> GB/T 50855-2024、《通用安装\n工程工程量计算标准> GB/T 50856-2024、《市政工程工程量计算标准> GB/T 508...',
+    memory: '要点：工程造价管理标准是指除了法律、法规规范外，还应以国家标准、行业标准等规 | 多选题，逐一验证各选项。',
+    explanation: 'A错误，总概算即总投资，包含价差预备费。B错误，总概算包括单项工程综合概算、工程 建设其他费用概算、预备费、建设期利息概算、经营性项目铺地流动资金概算。D错误，当包含两个及以 上单项工程的建设项目时，应采用三级形式编制设计概算。'
+  },
+  {
+    type: 'single',
+    question: '某新建住宅的建筑面积为4000m³，按概算指标和地区材料预算价格等算出一般土建工程单位造价 为1133元/m³（其中人、料、机费用为900元/m³），当地造价管理部门规定，企业管理费费率为8%；利润 以人、料、机、企业管理费之和为计算基础，利润率为7%；增值税税率为9%，由于土建工程与其结构构 件有部分变更，变更后每100m³土建工程的人、料、机费用换入部分的费用增加3000元，则修正后的土建 工程单位造价为（ ）。',
+    options: ["1070", "1155", "1236", "1171"],
+    answer: [3],
+    page: 'p.189-222',
+    knowledge: '算出一般土建工程单位造价为 1837.00元/旷(其中人、材、机费用为 1060.00元 1m2),\n采暖工程 68.00元 1m2， 给水排水工程 76.00元 1m2， 照明工程 64.00元/旷。按照当地造\n价管理部门规定，企业管理费费率为 8%，规费费率为 5% (以人、材、机和管理费为计\n算基础) ，利润率为 7%，税率为 9%。 但新建住宅的设计资料与概算指标相比较，其结构\n构件有部分变更，设计资料表明外墙为 1 砖半外墙，而概算指标中外墙为 1 砖外墙。 根据\n当地土建工程预算定额，外墙带形毛石基础的预算单价为 400元 1m3， 1 砖外墙的预算单\n价为 430元 1m3， 1 砖半外墙的预算单价为 460元 /旷;概算指标中每 100m2建筑面积中\n含外墙带形毛石基础为 18m3， 1 砖外墙为 46.5m3，新建工程设计资料表明，每 100m2 中含\n外墙带形毛石基础为 19.6m3， 1 砖半外墙为 61.2m3。请计算调整后的概算单价和新建宿舍\n的概算造价。\n解:土建工程中结构构件的变更和单价调整过程见表 15.1-2。\n表才5.1-2 土建工程概算指标调整表\n序号 结构名称 单位 数量(每100m2含量) 单价(元) 合价(元)\n土建工程单位人、材、机费用造价换出部分: 1060.00\n外墙带形毛石基础 n门3 18.00 400.00 7200.00\n1 砖外墙 m3 46.50 430.00 19995.00\n合计 7L 27195.00\n换入部分\n外墙带形毛石基础 门13 19.60 400.00 7840.00\n才砖半外墙 m3 61.20 460.00 28152.60\n合计 7L 35992.00\n结构变化修正指标| 丁060.00-27195.00/100 + 35992.00/100 =丁才47.97元\n\n230 第3篇 工 程计价...',
+    memory: '要点：算出一般土建工程单位造价为 1837.00元/旷(其中人、材、机费用为 1060.00元 1m2),',
+    explanation: '修正后的土建工程造价为=（900+3000÷100）×（1+8%）×（1+7%）×（1+9%）≈1171。 所以本题选择D选项。'
+  },
+  {
+    type: 'single',
+    question: '某单位建筑工程初步设计深度不够，不能准确地计算工程量，但工程采用的技术比较成熟而又有 类似指标可以利用时，编制该工程设计概算宜采用的方法是（ ）。',
+    options: ["扩大单价法", "类似工程预算法", "生产能力指数法", "概算指标法"],
+    answer: [3],
+    page: 'p.189-222',
+    knowledge: '单位建筑工程概算的编制方法有概算定额法、概算指标法、类似工程预算法三种。\n(1)概算定额法。 概算定额法又叫扩大单价法或扩大结构定额法。 单位建筑工程\n概算应按概算定额的分部分项工程项目划分，计算工程量，套用相应的概算定额子目，\n分别计算各个单位工程中的建筑工程费。 一般对建设项目中占投资比例大的主体工程或\n主要生产设施的概算编制采用概算定额法。 该方法要求初步设计达到一定深度，在建筑\n结构比较明确时方可采用。 其工作步骤如下。\n①按照概算定额分部分项顺序，列出各分部分项工程的名称，按概算定额中规定\n的工程量计算规则计算工程量，并将计算所得各分项工程量按概算定额编号顺序，填人\n工程概算表内。\n\n单项工程综合 建设项目\n收集原始资料 确定有关数据 各项费用计算 单位工程概算书编制\n概算书的编制 总概算的编制\n初步设计或扩初设计\n技术设计 概算工程量 一般土建工程概算书 主要生产及辅助工\n程项目综合概算书\n施工组织设计 给水排水采暖工程概算书\n概算人、材、机 通风、空调工程概算书 公用系统及服务\n概算定额\n费用 设施综合概算书\n弱电工程概~书\n场外工程项目\n概算指标 综合概算书\n电气照明工程概算书\n工人工资标准\n特殊构筑物工程概算书\n材料预算价格\n机械设备及其\n机械台班价格\n安装工程概算书\n设备及工具\n设备预算价格 设备明纲表\n器具购置费\nM\n电气、热力设备及其\n项目综合概算书 m\n企业管理费标准 安装工程概算书 a\n概算企业管理 M附\n利润率 费、利润、规 工程建设其\n工程建设其他费概算书 耐\n费和税金 他费概~书\n税率 用\n车\n其他取费标准 茹\n精h\n预备费费率 离u\nH\n回\n到',
+    memory: '要点：单位建筑工程概算的编制方法有概算定额法、概算指标法、类似工程预算法三种。',
+    explanation: '对建筑工程概算而言，当初步设计深度不够，不能准确地计算工程量，但工程设计采用的 技术比较成熟而又有类似工程概算指标可以利用时，可以采用概算指标法编制工程概算。所以本题选择 D。'
+  },
+  {
+    type: 'single',
+    question: '某工程已有详细的设计图纸，建筑结构非常明确，采用的技术很成熟，则编制该单位建筑工程概 算精度最高的方法是（ ）。',
+    options: ["概算指标法", "类似工程预算法", "修正的概算指标法", "概算定额法"],
+    answer: [3],
+    page: 'p.189-222',
+    knowledge: '单位建筑工程概算的编制方法有概算定额法、概算指标法、类似工程预算法三种。\n(1)概算定额法。 概算定额法又叫扩大单价法或扩大结构定额法。 单位建筑工程\n概算应按概算定额的分部分项工程项目划分，计算工程量，套用相应的概算定额子目，\n分别计算各个单位工程中的建筑工程费。 一般对建设项目中占投资比例大的主体工程或\n主要生产设施的概算编制采用概算定额法。 该方法要求初步设计达到一定深度，在建筑\n结构比较明确时方可采用。 其工作步骤如下。\n①按照概算定额分部分项顺序，列出各分部分项工程的名称，按概算定额中规定\n的工程量计算规则计算工程量，并将计算所得各分项工程量按概算定额编号顺序，填人\n工程概算表内。\n\n单项工程综合 建设项目\n收集原始资料 确定有关数据 各项费用计算 单位工程概算书编制\n概算书的编制 总概算的编制\n初步设计或扩初设计\n技术设计 概算工程量 一般土建工程概算书 主要生产及辅助工\n程项目综合概算书\n施工组织设计 给水排水采暖工程概算书\n概算人、材、机 通风、空调工程概算书 公用系统及服务\n概算定额\n费用 设施综合概算书\n弱电工程概~书\n场外工程项目\n概算指标 综合概算书\n电气照明工程概算书\n工人工资标准\n特殊构筑物工程概算书\n材料预算价格\n机械设备及其\n机械台班价格\n安装工程概算书\n设备及工具\n设备预算价格 设备明纲表\n器具购置费\nM\n电气、热力设备及其\n项目综合概算书 m\n企业管理费标准 安装工程概算书 a\n概算企业管理 M附\n利润率 费、利润、规 工程建设其\n工程建设其他费概算书 耐\n费和税金 他费概~书\n税率 用\n车\n其他取费标准 茹\n精h\n预备费费率 离u\nH\n回\n到',
+    memory: '要点：单位建筑工程概算的编制方法有概算定额法、概算指标法、类似工程预算法三种。',
+    explanation: '有详细设计图纸，建筑结构非常明确，技术成熟，则此时编制单位建筑工程概算且精度要 求最高的方法可应用概算定额法。所以本题选择D。'
+  },
+  {
+    type: 'multi',
+    question: '施工图预算对于工程造价管理部门的作用主要有（ ）。',
+    options: ["是项目立项审批的依据", "是监督检查执行定额标准的依据", "是合理确定工程造价的依据", "是审定招标控制价的依据", "是测算造价指数的依据"],
+    answer: [1, 2, 3, 4],
+    page: 'p.189-222',
+    knowledge: '14.1.1 工程造价管理标准体系\n工程造价管理标准是指除了法律、法规规范外，还应以国家标准、行业标准等规\n范性文件进行规范的工程管理和工程造价咨询行为、质量的有关技术要求。\n工程造价管理标准体系涵盖统一工程造价管理的基本术语、费用构成等的基础标准;\n规范工程造价管理行为、项目划分和工程量计算规则等的管理规范;规范各类工程造价\n成果文件编制的业务操作规程;规范工程造价咨询质量和档案质量的标准;规范工程造\n价指数发布及信息交换的信息标准等。工程造价管理标准体系的划分如图 14.1-1 所示。\n1. 基础标准\n主要包括:\n( 1 ) (工程造价术语标准>> GB/T 50875-2013;\n(2) (建设工程计价设备材料划分标准>> GB/T 50531-2009;\n( 3 )有关建设工程费用构成通则。建设工程费用构成和分类是工程计价最重要的\n基础工作，目前我国建筑安装工程费用构成仍以规范性文件"建筑安装工程费用项目组\n成"的形式来发布，执行的是《住房城乡建设部 财政部关于印发〈建筑安装工程费用\n项目组成〉的通知>> (建标( 2013 J 44 号) ，建筑安装工程费用项目组成是计算建筑安\n装工程费的最主要依据。\n2. 管理规范\n主要包括:\n( 1 ) (建设工程工程量清单计价标准>> GB/T 50500-2024;\n(2) (建设工程造价咨询规范>> GB/T 51095-2015;\n\n190 第3篇 工 程计价\n( 3 ) <<建筑工程建筑面积计算规范> GB/T 50353- 2013;\n(4 )有关建设工程工程量计算标准，包括《房屋建筑与装饰工程工程量计算标准》\nGB/T 50854-2024、《仿古建筑工程工程量计算标准> GB/T 50855-2024、《通用安装\n工程工程量计算标准> GB/T 50856-2024、《市政工程工程量计算标准> GB/T 508...',
+    memory: '要点：工程造价管理标准是指除了法律、法规规范外，还应以国家标准、行业标准等规 | 多选题，逐一验证各选项。',
+    explanation: '对于工程造价管理部门而言，施工图预算是监督检查执行定额标准合理、确定工程造价、'
+  },
+  {
+    type: 'single',
+    question: '采用定额单价法编制施工图预算时，若分项工程采用的主要材料品种与定额单价中规定的材料品 种不一致，正确的做法是（ ）',
+    options: ["直接套用定额单价并通过系数调", "编制补充定额", "调整材料数量，不换价", "按实际使用材料价格换算定额单价"],
+    answer: [3],
+    page: 'p.189-222',
+    knowledge: '④ 在分项工程不能直接套用定额、 不能换算和调整时，应编制补充定额单价。\n( 4 )编制工料分析表。 根据各分部分项工程项目实物工程量和预算定额项目中所\n列的用工及材料数量，计算各分部分项工程所需人工及材料数量，汇总后算出该单位工\n程所需各类人工、材料的数量。\n( 5 )按计价程序计取其他费用，并汇总造价。 根据规定的税率、费率和相应的计\n取基础，分别计算企业管理费、利润、规费、税金。 将上述费用累计后与人、材、 机费\n用进行汇总，求出单位工程预算造价。\n( 6) 复核。 对项目填列、计算结果、套用的单价、 采用的取费费率等进行全面复\n核，以便及时发现差错，及时修改，提高预算的准确性。\n(7)编制说明、 填写封面。 编制说明应包括工程概况、主要技术经济指标、编制\n依据、建筑及安装工程费用计算方法及其费用计取的说明、其他有关说明等。 封面应写\n明工程编号、工程名称、预算总造价和单方造价、编制单位名称、负责人和编制日期以\n及审核单位的名称、负责人和审核日期等。\n【例 15.2-1】某住宅楼项目主体设计采用七层轻型框架结构，基础形式为钢筋棍凝\n土夜式基础。 现以基础部分为例说明定额单价法编制施工图预算的过程。\n采用定额单价法编制某住宅楼基础工程预算书具体参见表 15.2-10\n表15.2-1 采用定额单价法编制某住宅楼基础工程预算书\n工程定额 计量 金额(元)\n工程费用名称 工程量\n编号 单位 单价 合价\n才-1 人工平整场地 100m2 才5.21 891.57 13560.78\n1-16 挖土机挖土 1000m3 2.78 4804.56 3356.68\n1-66 基础垫层干铺碎石 10m3 31.45 2442.94 76830.46\n3-3-22 C才O混凝土垫层 才Om3 21.1 5259.96 110985.16\n3-024 带形基础钢筋混凝土C20 m3 372....',
+    memory: '要点：④ 在分项工程不能直接套用定额、 不能换算和调整时，应编制补充定额单价。',
+    explanation: '用定额单价法编制预算时，分项工程的主要材料品种与定额单价中规定材料不一致时，不 可以直接套用定额单价，需要按实际使用材料价格换算定额单价，所以本题选择D。'
+  },
+  {
+    type: 'single',
+    question: '编制施工图预算时，按各分项工程的工程量套取预算定额中人、料、机消耗量指标，并按类相加 求取单位工程人、料、机总消耗量，再采用当时当地的人工、材料和机械台班实际价格计算汇总人、 料、机费用的方法是（ ）。',
+    options: ["定额单价法", "工程量清单综合单价法", "全费用综合单价法", "实物量法"],
+    answer: [3],
+    page: 'p.189-222',
+    knowledge: '全费用综合单价法。 即:\n①建筑安装工程预算的分部分项工程费由各子目的工程量乘以各子目的综合单价\n汇总而成。 各子目的综合单价应包括人工费、材料费、机具费、管理费、 利润、 规费和',
+    memory: '要点：全费用综合单价法。 即:',
+    explanation: '单位工程预算的编制方法有定额单价法、工程量清单单价法和实物量法。实物量法编制的 施工图预算所用人工、材料和机械台班的单价都是“当时当地的实际价格”，编制出的预算可较准确的 反映实际水平。'
+  },
+  {
+    type: 'single',
+    question: '采用定额单价法计算工程费用时，若分项工程施工工艺条件与定额单价不一致而造成人工、机械 的数量增减时，对定额的处理方法一般是（ ）。',
+    options: ["编制补充单价表", "直接套用定额单价", "调量不换价", "按照实际价格换算定额单价"],
+    answer: [2],
+    page: 'p.189-222',
+    knowledge: '直接套用定额单价;\n②在分项工程的主要材料品种与定额单价中规定材料不一致时，不可以直接套用\n定额单价，需要按实际使用材料价格换算定额单价;\n③ 在分项工程施工工艺条件与定额单价或单位估价表不一致而造成人工、 机械的\n数量增减时，一般调量不换价;\n④ 在分项工程不能直接套用定额、 不能换算和调整时，应编制补充定额单价。\n( 4 )编制工料分析表。 根据各分部分项工程项目实物工程量和预算定额项目中所\n列的用工及材料数量，计算各分部分项工程所需人工及材料数量，汇总后算出该单位工\n程所需各类人工、材料的数量。\n( 5 )按计价程序计取其他费用，并汇总造价。 根据规定的税率、费率和相应的计\n取基础，分别计算企业管理费、利润、规费、税金。 将上述费用累计后与人、材、 机费\n用进行汇总，求出单位工程预算造价。\n( 6) 复核。 对项目填列、计算结果、套用的单价、 采用的取费费率等进行全面复\n核，以便及时发现差错，及时修改，提高预算的准确性。\n(7)编制说明、 填写封面。 编制说明应包括工程概况、主要技术经济指标、编制\n依据、建筑及安装工程费用计算方法及其费用计取的说明、其他有关说明等。 封面应写\n明工程编号、工程名称、预算总造价和单方造价、编制单位名称、负责人和编制日期以\n及审核单位的名称、负责人和审核日期等。\n【例 15.2-1】某住宅楼项目主体设计采用七层轻型框架结构，基础形式为钢筋棍凝\n土夜式基础。 现以基础部分为例说明定额单价法编制施工图预算的过程。\n采用定额单价法编制某住宅楼基础工程预算书具体参见表 15.2-10\n表15.2-1 采用定额单价法编制某住宅楼基础工程预算书\n工程定额 计量 金额(元)\n工程费用名称 工程量\n编号 单位 单价 合价\n才-1 人工平整场地 100m2 才5.21 891.57 13560.78\n1-16 挖土机挖土 1000m3 2.78 4804....',
+    memory: '要点：②在分项工程的主要材料品种与定额单价中规定材料不一致时，不可以直接套用',
+    explanation: '采用定额单价法计算工程费用时，若分项工程施工工艺条件与定额单价不一致而造成人 工、机械的数量增减时，一般调量不换价。所以本题选择C。'
+  },
+  {
+    type: 'single',
+    question: '实物量法和定额单价法在编制施工图预算的主要区别在于（ ）不同。',
+    options: ["依据的定额", "工程量的计算规则", "直接工程费计算过程", "确定利润的方法"],
+    answer: [2],
+    page: 'p.189-222',
+    knowledge: '以用于分析和解决建设工程从决策、设计到施工及运营阶段不同类型方案的技术经济问\n题，如投资方案比选，设计方案优化，确定施工组织方案、 施工进度安排，设备和材料\n方案的选择，设备更新时机分析等;科学运用工程经济学的理论和方法研究工程建设中\n的实际问题，有助于提高工程建设的效益。\n[',
+    memory: '要点：以用于分析和解决建设工程从决策、设计到施工及运营阶段不同类型方案的技术经济问',
+    explanation: '二者的主要区别在于直接工程费的计算，即人、材、机费用的计算及汇总方面有所不同。 所以本题选择C。'
+  },
+  {
+    type: 'single',
+    question: '审查设计概算时，审查人对部分关键设备投资向设备有关部门征求意见的方法是（ ）。',
+    options: ["对比分析法", "类似工程法", "联合会审法", "查询核实法"],
+    answer: [3],
+    page: 'p.189-222',
+    knowledge: '15.3.4 设计概算的审查方法\n设计概算的审查可采用对比分析法、查询核实法、联合会审法。\n1. 对比分析法\n对比分析法主要是指进行建设规模、标准与立项批文对比，工程数量与设计图纸\n对比，综合范围、内容与编制方法、规定对比，各项取费与规定标准对比，材料、人工\n单价与造价信息对比，技术经济指标与同类工程对比等。 通过以上对比分析，容易发现\n设计概算存在的主要问题和偏差。\n2. 查询核实法\n查询核实法是对一些关键设备和设施、重要装置、引进工程图纸不全、难以核算\n的较大投资进行多方查询核对、逐项落实的方法。 主要设备的市场价向设备供应部门或\n招标公司查询核实;重要生产装置、设施向同类企业(工程)查询了解;进口设备价格\n及有关费税向进出口公司调查落实;复杂的建安工程向同类工程的建设、设计、施工单\n位征求意见;深度不够或不清楚的问题直接向原概算编制人员、设计者询问。\n3. 联合会审法\n联合会审前，可先采取多种形式分头审查，包括:设计单位自审，主管、建设、\n承包单位初审，工程造价咨询公司评审，邀请同行专家预审，审批部门复审等，经层层\n审查把关后，由有关单位和专家进行联合会审。在会审大会上，由设计单位介绍概算编\n制情况及有关问题，各有关单位、专家汇报初审及预审意见。然后进行认真分析、讨\n论，结合对各专业技术方案的审查意见所产生的投资增减，逐一核实原概算出现的问\n题。经过充分协商，认真听取设计单位意见后，实事求是地处理、调整。',
+    memory: '要点：设计概算的审查可采用对比分析法、查询核实法、联合会审法。',
+    explanation: '查询核实法是对一些关键设备和设施、重要装置、引进工程图纸不全、难以核算的较大投 资进行多方查询核对、逐项落实的方法。'
+  },
+  {
+    type: 'single',
+    question: '对于初步设计达到一定深度，建筑结构比较明确，可以计算工程量的建筑工程，编制设计概算时 宜采用的方法是（ ）。',
+    options: ["概算指标法", "类似工程预算法", "概算定额法", "预算定额法"],
+    answer: [2],
+    page: 'p.189-222',
+    knowledge: '单位建筑工程概算的编制方法有概算定额法、概算指标法、类似工程预算法三种。\n(1)概算定额法。 概算定额法又叫扩大单价法或扩大结构定额法。 单位建筑工程\n概算应按概算定额的分部分项工程项目划分，计算工程量，套用相应的概算定额子目，\n分别计算各个单位工程中的建筑工程费。 一般对建设项目中占投资比例大的主体工程或\n主要生产设施的概算编制采用概算定额法。 该方法要求初步设计达到一定深度，在建筑\n结构比较明确时方可采用。 其工作步骤如下。\n①按照概算定额分部分项顺序，列出各分部分项工程的名称，按概算定额中规定\n的工程量计算规则计算工程量，并将计算所得各分项工程量按概算定额编号顺序，填人\n工程概算表内。\n\n单项工程综合 建设项目\n收集原始资料 确定有关数据 各项费用计算 单位工程概算书编制\n概算书的编制 总概算的编制\n初步设计或扩初设计\n技术设计 概算工程量 一般土建工程概算书 主要生产及辅助工\n程项目综合概算书\n施工组织设计 给水排水采暖工程概算书\n概算人、材、机 通风、空调工程概算书 公用系统及服务\n概算定额\n费用 设施综合概算书\n弱电工程概~书\n场外工程项目\n概算指标 综合概算书\n电气照明工程概算书\n工人工资标准\n特殊构筑物工程概算书\n材料预算价格\n机械设备及其\n机械台班价格\n安装工程概算书\n设备及工具\n设备预算价格 设备明纲表\n器具购置费\nM\n电气、热力设备及其\n项目综合概算书 m\n企业管理费标准 安装工程概算书 a\n概算企业管理 M附\n利润率 费、利润、规 工程建设其\n工程建设其他费概算书 耐\n费和税金 他费概~书\n税率 用\n车\n其他取费标准 茹\n精h\n预备费费率 离u\nH\n回\n到',
+    memory: '要点：单位建筑工程概算的编制方法有概算定额法、概算指标法、类似工程预算法三种。',
+    explanation: '概算定额法又叫扩大单价法或扩大结构定额法。一般对建设项目中占投资比例大的主体工 程或主要生产设施的概算编制采用概算定额法。该方法要求初步设计达到一定深度，建筑结构比较明确 时方可采用。'
+  },
+  {
+    type: 'multi',
+    question: '施工图预算审查的重点包括（ ）。',
+    options: ["审查相关的技术规范是否有错误", "审查工程量计算是否准确", "审查施工图预算编制中定额套用是否恰当", "审查各项收费标准是否符合现行规定", "审查施工图设计方案是否合理"],
+    answer: [1, 2, 3],
+    page: 'p.189-222',
+    knowledge: '14.1.1 工程造价管理标准体系\n工程造价管理标准是指除了法律、法规规范外，还应以国家标准、行业标准等规\n范性文件进行规范的工程管理和工程造价咨询行为、质量的有关技术要求。\n工程造价管理标准体系涵盖统一工程造价管理的基本术语、费用构成等的基础标准;\n规范工程造价管理行为、项目划分和工程量计算规则等的管理规范;规范各类工程造价\n成果文件编制的业务操作规程;规范工程造价咨询质量和档案质量的标准;规范工程造\n价指数发布及信息交换的信息标准等。工程造价管理标准体系的划分如图 14.1-1 所示。\n1. 基础标准\n主要包括:\n( 1 ) (工程造价术语标准>> GB/T 50875-2013;\n(2) (建设工程计价设备材料划分标准>> GB/T 50531-2009;\n( 3 )有关建设工程费用构成通则。建设工程费用构成和分类是工程计价最重要的\n基础工作，目前我国建筑安装工程费用构成仍以规范性文件"建筑安装工程费用项目组\n成"的形式来发布，执行的是《住房城乡建设部 财政部关于印发〈建筑安装工程费用\n项目组成〉的通知>> (建标( 2013 J 44 号) ，建筑安装工程费用项目组成是计算建筑安\n装工程费的最主要依据。\n2. 管理规范\n主要包括:\n( 1 ) (建设工程工程量清单计价标准>> GB/T 50500-2024;\n(2) (建设工程造价咨询规范>> GB/T 51095-2015;\n\n190 第3篇 工 程计价\n( 3 ) <<建筑工程建筑面积计算规范> GB/T 50353- 2013;\n(4 )有关建设工程工程量计算标准，包括《房屋建筑与装饰工程工程量计算标准》\nGB/T 50854-2024、《仿古建筑工程工程量计算标准> GB/T 50855-2024、《通用安装\n工程工程量计算标准> GB/T 50856-2024、《市政工程工程量计算标准> GB/T 508...',
+    memory: '要点：工程造价管理标准是指除了法律、法规规范外，还应以国家标准、行业标准等规 | 多选题，逐一验证各选项。',
+    explanation: '施工图预算审查的重点是工程量计算是否准确，定额套用、各项取费标准是否符合现行规 定或单价计算是否合理等方面。所以本题选择BCD。'
+  },
+  {
+    type: 'single',
+    question: '已知招标工程量清单中挖土方的工程量为3000m³，其投标人在考虑工作面和放坡后，预计挖土方 量为3600m³，经测算，完成该挖土方的人工费40000元，材料费2000元，施工机具使用费140000元，管理 费取人、料、机械费之和的10%，利润取人、料、机费用及管理费之和的6%。不考虑其他因素，根据《建 设工程工程量清单计价标准》，该分项工程报价的综合单价应为（ ）元/m³。',
+    options: ["53.89", "70.74", "58.95", "66.73"],
+    answer: [1],
+    page: 'p.248-274',
+    knowledge: '差异时需要计算综合资金成本，在不考虑其他因素的情况下，通常选择综合资金成本最\n低的方案。\n11.4\n资本结构分析\n1.4.1 影响资本结构的因素\n1. 资本结构的概念\n资本结构是指企业(或项目筹资方案中)各种长期资本来源的构成及其比例关系。\n通常情况下，企业的资本由长期债务资本和权益资本构成，因此资本结构指的是长期债\n务资本和权益资本的构成及其比例关系，不包括短期负债。 因为短期负债的需要量和筹\n集是经常变化的，且在整个资本总量中所占的比重不稳定，因此不列入资本结构的管理\n范畴，而作为营运资本管理。\n2. 影晌资本结构的主要因素\n影响资本结构的因素较为复杂，大体可以分为外部因素和内部因素。 外部因素通\n常有税率、汇率、资本市场、行业特征;内部因素通常有营业收入、成长性、盈利能\n力、管理层风险偏好、股权结构以及财务灵活性等。 一般而言，现金流量波动大的企业\n比现金流量稳定的类似企业负债水平低;成长性好的企业比成长性差的类似企业负债水\n平低;盈利能力强的企业比盈利能力低的类似负债水平低;财务灵活性大的企业比财务\n灵活性小的类似企业负债能力强。',
+    memory: '要点：差异时需要计算综合资金成本，在不考虑其他因素的情况下，通常选择综合资金成本最',
+    explanation: '综合单价=(40000+2000+140000)×(1+10%)×(1+6%)】/3000=70.74元/m³'
+  },
+  {
+    type: 'single',
+    question: '根据《建设工程工程量清单计价标准》，关于工程项目清单编制的说法，正确的是（ ）。',
+    options: ["其他项目清单中应列出总承包服务费", "暂估价应列出材料暂估价和工程设备暂估价，不考虑专业工程暂估价", "暂列金额一般应尽可能列高，以避免在实际中超出该数量", "计日工应按照招标工程的复杂程度估算一个数量，该数量一般要比实际低"],
+    answer: [0],
+    page: 'p.248-274',
+    knowledge: '1.1.1 利息与利率\n1. 利息的含义\n在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所\n获资金数额的部分，称为利息，是债务人按照约定的利率、计息周期和付息方式支付给\n债权人的报酬，不包括因建立债权债务关系而由债务人支付的评估费、保险费等费用，\n也不包括债权人为实现债权而产生的诉讼费、保全费、执行费等费用。 债务人最初从债\n权人所获资金数额为本金。 用公式表示为:\nI=F-P ( 1.1-1)\n式中 I一一利息;\nF一一债务人支付给债权人的资金总额，即还本付息总额;\nP一一债务人最初从债权人所获资金数额，即本金。\n资金债权债务关系中，本金、利息及资金流动关系如图1.1-1 所示。\n\n2 第1 篇 工 程经济\n2. 利息的本质\n表象上看，利息是债务人偿还资金或兑付债券时支付的资金总额超过其借款或发\n行债券所获资金的数额。 从本质上看，利息是对资金供给方(债权人)放弃一定时期资\n金使用权的补偿，即对资金供给方(债权人)丧失该时期利用资金消费、生产或投资\n权利的补偿，是资金供给者的报酬(收益)，同时也是资金需求者使用资金的代价(成\n本)。 在债权债务关系中，资金需求者不仅要支付利息，到期还需要偿还本金，因此，\n利息最终只能来源于资金发挥运营职能而产生的增值。\n本金P 本金P\n本金P\n本金P+利息I\n3. 利息对经济活动的影响\n利息在市场经济运行中会影响有关主体的行为。\n(1)影响企业行为\n利息作为资金使用成本，本质来源于企业创造的利润，因此企业必须合理利用资\n金，减少资金占用，提高资金周转效率;同时，利息水平与企业生产经营利润水平比\n较，会直接影响企业资金筹措决策。\n( 2 )影响居民资产选择行为\n居民拥有的资金，可用于消费、储蓄或投资，利息收入的高低，是居民资金使用\n方式决策的重要依据，从而影响其资产使用行为。\n( 3 )影响政府行为\n由于利息对企业和居...',
+    memory: '要点：在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所',
+    explanation: 'B选项应考虑专业工程暂估价，C选项暂列金额应尽可能贴近实际，D选项计日工的数量应尽 可能准确。'
+  },
+  {
+    type: 'single',
+    question: '根据《建设工程工程量清单计价标准》，下列公式正确的是（ ）。',
+    options: ["措施项目费=∑（措施项目工程量×措施项目综合单价）", "分部分项工程费=∑(分部分项工程量×分部分项工程综合单价）", "其他项目费=暂列金额+暂估价+计日工+总承包服务+规费", "单位工程报价=分部分项工程费+措施项目费+其他项目费"],
+    answer: [1],
+    page: 'p.248-274',
+    knowledge: '的年利率称为年有效利率。 根据复利计息计算公式，可得到年有效利率计算公式。\n己知年初资金数额为 P， 年名义利率为 r， 一年内计息 m 次，则计息周期利率为\ni = r/m， 根据复利计息计算公式， 一年的本利和为:\nF = P( 1 十 i Y" = P( 1 + - ) ( 1.2-3)\n、 m \'\n一年的利息 I为:\nI = F-P 二 P( 1 + -) -P = P( ( 1 十 ) - 1 I ( 1.2-4 )\n飞 m \' 飞 斤1 \'\n年有效利率计算公式为:\ni 二 二= (1 + 扩 l ( 1.2-5 )\n【例1.2-1】设年名义利率为 4.8%，分别计算计息周期为年、半年、季、月、日时\n的年有效利率。\n解:分别确定不同计息周期下每年的计息期数 m 和计息周期利率 1， 按照年有效利\n率计算公式计算，得到不同计息周期下年有效利率数值，见表1.2一1。',
+    memory: '要点：的年利率称为年有效利率。 根据复利计息计算公式，可得到年有效利率计算公式。',
+    explanation: '措施项目费=∑（措施项目工程量x措施项目综合单价）+∑单项措施费，A错误； 其他项目费=暂列金额+暂估价+计日工+总承包服务，C错误；单位工程报价=分部分项工程费+措施项 目费+其他项目费+税金，D错误。故本题选B。'
+  },
+  {
+    type: 'single',
+    question: '招标工程量清单必须作为招标文件的组成部分，其准确性和完整性由（ ）负责。',
+    options: ["工程造价咨询人", "招标人", "投标人", "招标代理人"],
+    answer: [1],
+    page: 'p.248-274',
+    knowledge: '最高投标限价应由具有编制能力的招标人或受其委托的工程造价咨询人编制。\n对于最高投标限价及其规定，应注意从以下方面理解:\n(1)国有资金投资的建设工程招标，招标人必须编制最高投标限价。 根据《招标\n投标法》的规定，国有资金投资的工程项目进行招标，招标人可以设标底。 当招标人不\n设标底时，为有利于客观、 合理地评审投标报价和避免哄抬标价，造成国有资产流失，\n招标人必须编制最高投标限价，作为投标人的最高投标限价，以及招标人能够接受的最\n高交易价格。\n( 2 )最高投标限价超过批准的概算时，招标人应将其报原概算审批部门审核。 因\n为我国对国有资金投资项目实行的是投资概算审批制度，国有资金投资的工程项目原则\n上不能超过批准的投资概算。\n( 3 )投标人的投标报价高于最高投标限价的，招标人应拒绝其投标。 国有资金\n投资的工程项目，招标人编制并公布的最高投标限价相当于招标人的采购预算，同时\n要求其不能超过批准的概算，因此，最高投标限价是招标人在工程招标时能接受投标\n『',
+    memory: '要点：最高投标限价应由具有编制能力的招标人或受其委托的工程造价咨询人编制。',
+    explanation: '招标工程量清单必须作为招标文件的组成部分，由招标人提供、并对其准确性和完整性负 责。'
+  },
+  {
+    type: 'single',
+    question: '工程量清单计价模式下，投标人应按照招标工程量清单中列出的金额填写且不得变动的是（ ）。',
+    options: ["暂列金额和总承包服务费", "计日工和总承包服务费", "暂列金额和专业工程暂估价", "计日工和专业工程暂估价"],
+    answer: [2],
+    page: 'p.248-274',
+    knowledge: '16.1.3 工程量清单计价的一般规定\n(1)使用财政资金或国有资金投资的建设工程，应采用工程量清单计价。\n( 2 )工程量清单可按分部分项工程项目清单、措施项目清单、其他项目清单、增\n值税分别编制，并主要以分部分项工程项目清单反映建设工程的实体工程。\n( 3 )工程量清单的清单项目应根据招标图纸及技术标准规范、相应工程国家及行业\n工程量计算标准和计价标准的规定编制，工程量清单根据工程项目特点进行补充完善、\n另行约定计量方式或采用其他清单形式的，应在招标文件和合同文件中对其工程量计算\n规则、计量单位、适用范围、工作内容等予以说明。\n( 4 )工程量清单编制按相应工程国家及行业工程量计算标准的清单项目分类、计\n量单位和工程量计算规则， 依据设计图纸及技术标准规范的要求，清单项目列项明确、\n边界清晰、便于计价和支付的原则，进行编制可按正常施工程序编排清单项目 、按工程\n量计算标准的规定进行清单列项，工程量清单编码宜从小到大排列。\n( 5 )工程量清单的清单项目价款确定可采用单价计价、总价计价方式，根据工程\n项目特点及实际情况不宜采用单价计价、 总价计价方式的，可采用费率计价等其他计价\n方式的，并应在招标文件和合同文件中对其计价要求、价款调整规则等予以说明。\n( 6 )工程量清单的清单项目综合单价及合价应为税前(不含增值税)的全费用价\n格，由人工费、材料费、施工机具使用费、管理费、利润等组成，包括相应清单项目约\n定(或合理)范围的风险费以及一切不可或缺的辅助工作所需的费用;清单项目的税金\n应填写在增值税中，但其他项目清单中的专业工程暂估价己含增值税，增值税中不应再\n计取其相应税金。\n(7)综合单价分析表应明确各清单项目综合单价及按项计价项目价格的费用构成\n计算方法，其综合单价和按项计价项目价格应与工程量清单内的相应清单项目综合单价\n\n第16童工程量清单计价 251\n和价格完全一致...',
+    memory: '要点：(1)使用财政资金或国有资金投资的建设工程，应采用工程量清单计价。',
+    explanation: '题目选项中，暂列金额和专业工程暂估价投标人应按照招标工程量清单中列出的金额填写 且不得变动。计日工与总承包服务费投标时，由投标人自主报价。'
+  },
+  {
+    type: 'single',
+    question: '根据《建设工程工程量清单计价标准》规定，代表专业工程的项目编码是（ ）。',
+    options: ["1、2位", "3、4位", "5、6位", "7、8、9位"],
+    answer: [1],
+    page: 'p.248-274',
+    knowledge: '的年利率称为年有效利率。 根据复利计息计算公式，可得到年有效利率计算公式。\n己知年初资金数额为 P， 年名义利率为 r， 一年内计息 m 次，则计息周期利率为\ni = r/m， 根据复利计息计算公式， 一年的本利和为:\nF = P( 1 十 i Y" = P( 1 + - ) ( 1.2-3)\n、 m \'\n一年的利息 I为:\nI = F-P 二 P( 1 + -) -P = P( ( 1 十 ) - 1 I ( 1.2-4 )\n飞 m \' 飞 斤1 \'\n年有效利率计算公式为:\ni 二 二= (1 + 扩 l ( 1.2-5 )\n【例1.2-1】设年名义利率为 4.8%，分别计算计息周期为年、半年、季、月、日时\n的年有效利率。\n解:分别确定不同计息周期下每年的计息期数 m 和计息周期利率 1， 按照年有效利\n率计算公式计算，得到不同计息周期下年有效利率数值，见表1.2一1。',
+    memory: '要点：的年利率称为年有效利率。 根据复利计息计算公式，可得到年有效利率计算公式。',
+    explanation: '项目编码分五级设置，用12位阿拉伯数字表示。 1、2位为相关工程国家计算标准代码 3、4位为专业工程顺序码 5、6位为分部工程顺序码 7、8、9位为分项工程项目名称顺序码。'
+  },
+  {
+    type: 'single',
+    question: '工程量清单为投标人的投标竞争提供了一个平等和共同的基础，其理由在于（ ）。',
+    options: ["投标人均应按工程量清单列出的项目不加修改地投标", "工程量清单列出的工程项目内容、数量和质量要求是投标人竞争的共同基础", "投标人均按工程量清单中确定的计量规划计算工程量", "工程量清单中的项目和综合单价是投标人平等竞争的基础和依据"],
+    answer: [1],
+    page: 'p.248-274',
+    knowledge: '1.1.1 利息与利率\n1. 利息的含义\n在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所\n获资金数额的部分，称为利息，是债务人按照约定的利率、计息周期和付息方式支付给\n债权人的报酬，不包括因建立债权债务关系而由债务人支付的评估费、保险费等费用，\n也不包括债权人为实现债权而产生的诉讼费、保全费、执行费等费用。 债务人最初从债\n权人所获资金数额为本金。 用公式表示为:\nI=F-P ( 1.1-1)\n式中 I一一利息;\nF一一债务人支付给债权人的资金总额，即还本付息总额;\nP一一债务人最初从债权人所获资金数额，即本金。\n资金债权债务关系中，本金、利息及资金流动关系如图1.1-1 所示。\n\n2 第1 篇 工 程经济\n2. 利息的本质\n表象上看，利息是债务人偿还资金或兑付债券时支付的资金总额超过其借款或发\n行债券所获资金的数额。 从本质上看，利息是对资金供给方(债权人)放弃一定时期资\n金使用权的补偿，即对资金供给方(债权人)丧失该时期利用资金消费、生产或投资\n权利的补偿，是资金供给者的报酬(收益)，同时也是资金需求者使用资金的代价(成\n本)。 在债权债务关系中，资金需求者不仅要支付利息，到期还需要偿还本金，因此，\n利息最终只能来源于资金发挥运营职能而产生的增值。\n本金P 本金P\n本金P\n本金P+利息I\n3. 利息对经济活动的影响\n利息在市场经济运行中会影响有关主体的行为。\n(1)影响企业行为\n利息作为资金使用成本，本质来源于企业创造的利润，因此企业必须合理利用资\n金，减少资金占用，提高资金周转效率;同时，利息水平与企业生产经营利润水平比\n较，会直接影响企业资金筹措决策。\n( 2 )影响居民资产选择行为\n居民拥有的资金，可用于消费、储蓄或投资，利息收入的高低，是居民资金使用\n方式决策的重要依据，从而影响其资产使用行为。\n( 3 )影响政府行为\n由于利息对企业和居...',
+    memory: '要点：在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所',
+    explanation: '工程量清单是由招标人负责编制，将要求投标人完成的工程项目及其相应工程实体数量全 部列出，为投标人提供拟建工程的基本内容、实体数量和质量要求等基础信息。这样，在建设工程的招 标投标中，投标人的竞争活动就有了一个共同基础，投标人机会均等，受到的待遇是公正的。'
+  },
+  {
+    type: 'single',
+    question: '在工程量清单总说明的编制中，招标人要求拟建工程的质量应达到合格或优良的标准，属于（ ）的内容。',
+    options: ["工程概况", "工程招标及分包范围", "工程量清单编制依据", "工程质量、材料、施工等的特殊要求"],
+    answer: [3],
+    page: 'p.248-274',
+    knowledge: '16.2.6 工程量清单编制说明\n工程量清单编制说明包括以下内容:\n1. 工程概况\n工程概况中要对建设规模、工程特征、计划工期、施工现场实际情况、自然地理\n条件、环境保护要求等做出描述。 其中建设规模是指建筑面积;工程特征应说明基础及\n结构类型、建筑层数、高度、门窗类型及各部位装饰、装修做法;计划工期是指按工期\n定额计算的施工天数;施工现场实际情况是指施工场地的地表状况;自然地理条件，是\n指建筑场地所处地理位置的气候及交通运输条件;环境保护要求，是针对施工噪声及材\n料运输可能对周围环境造成的影响和污染所提出的防护要求。\n\n262 第3篇 工 程计价\n2. 招标(或合同)范围\n招标范围是指单位工程的招标范围，如建筑工程招标范围为"全部建筑工程\n装饰装修工程招标范围为"全部装饰装修工程或招标范围不含桩基础、幕墙、门\n窗等。\n3. 工程量清单编制依据\n工程量清单编制依据包括建设工程工程量清单计价标准、设计文件、招标文件、\n施工现场情况、 工程特点及合理施工方案等。\n4. 工程质量、材料、施工等的特殊要求\n工程质量的要求，是指招标人要求拟建工程的质量应达到合格或优良标准;对材\n料的要求，是指招标人根据工程的重要性、使用功能及装饰装修标准提出的，诸如对水\n泥的品牌、钢材的生产厂家、花岗石的出产地、品牌等的要求;施工要求，一般是指建\n设项目中对单项工程的施工顺序等的要求。\n5. 其他需要说明的事项\n丁6.2.7 招标工程量清单汇总\n在分部分项工程量清单、措施项目清单、其他项目清单、 增值税编制完成以后，\n经审查复核，与工程量清单封面及说明汇总并装订，由相关责任人签字和盖章，形成完\n整的招标工程量清单文件。\n16.3\n最高投标限价编制\n最高投标限价是指招标人根据国家及省级、行业建设主管部门有关规定，以及拟\n定的招标文件和招标工程量清单，结合工程实际情况、市场价格编制的，限定投标人投\n标报...',
+    memory: '要点：工程量清单编制说明包括以下内容:',
+    explanation: '工程质量、材料、施工等的特殊要求：①工程质量的要求，是指招标人要求拟建工程的质 量应达到合格或优良标准；②对材料的要求，是指招标人根据工程的重要性，使用功能及装饰装修标准 提出，诸如对水泥的品牌、钢材的生产厂家、花岗石的出产地、品牌等的要求；③施工要求，一般是指 建设项目中对单项工程的施工顺序等的要求。'
+  },
+  {
+    type: 'single',
+    question: '根据《建设工程工程量清单计价标准》，编制某办公楼的最高投标限价，相关数据为：建筑分部 分项工程费为2400万元（不含增值税进项税额）；安装分部分项工程费为1200万元（不含增值税进项税 额），装饰装修分部分项工程费为900万元（不含增值税进项税额），其中定额人工费占分部分项工程费 的15%，措施项目费以分部分项工程费为计费基础，其中安全生产措施费费率为4%，其他措施项目费费率 合计1%，其他项目费合计900万元（不含增值税进项税额），增值税税率为9%，则该项目的最高投标限价 合计为（ ）万元。',
+    options: ["6131.250", "4725.000", "5625.000", "5719.500"],
+    answer: [0],
+    page: 'p.248-274',
+    knowledge: '工程分部分项工程费 2300 元/旷(不含增值税进项税额)，安装工程分部分项工程费\n1200元/旷(不含增值税进项税额)，装饰装修工程分部分项工程费 1000元/旷(不含\n增值税进项税额)，其中定额人工费占分部分项工程费的 15%。 措施费以分部分项工程\n费为计费基础，其中安全生产措施费费率为 3.5%，其他措施费费率合计 1%。 其他项目\n费合计 800 万元(不含增值税进项税额)，增值税税率为 9%，计算最高投标限价。\n解:最高投标限价计价程序见表 16.3-1。\n表才6.3-1 最高投标限价计价程序\n序号 内容 计算方法 金额(万元)\n1 分部分项工程费 才才+1.2 + 1.3 40763.7',
+    memory: '重点：工程分部分项工程费 2300 元/旷(不含增值税进项税额)，安装工程分部分项工程费',
+    explanation: '分部分项工程费=2400+1200+900=4500万元； 措施项目费=分部分项工程费×费率=4500×（4%+1%）=225万元； 其他项目费=900万元； 工程造价=分部分项工程费+措施项目费+其他项目费+增值税（4500+225+900）×（1+9%）=6131.25 万元。故选A。'
+  },
+  {
+    type: 'multi',
+    question: '关于工程项目最高投标限价的说法，正确的有（ ）。',
+    options: ["使用国有资金的工程项目招标时，招标人必须编制最高投标限价", "最高投标限价在开标现场公布，不能上浮或下调", "最高投标限由具有编制能力的招标人自行编制，不得委托第三方编制", "国有资金投资的工程项目其最高投标限价原则上不能超过批准的投资概算", "投标人的投标报价高于最高投标限价的，其投标应予否决"],
+    answer: [0, 3, 4],
+    page: 'p.248-274',
+    knowledge: '16.1.3 工程量清单计价的一般规定\n(1)使用财政资金或国有资金投资的建设工程，应采用工程量清单计价。\n( 2 )工程量清单可按分部分项工程项目清单、措施项目清单、其他项目清单、增\n值税分别编制，并主要以分部分项工程项目清单反映建设工程的实体工程。\n( 3 )工程量清单的清单项目应根据招标图纸及技术标准规范、相应工程国家及行业\n工程量计算标准和计价标准的规定编制，工程量清单根据工程项目特点进行补充完善、\n另行约定计量方式或采用其他清单形式的，应在招标文件和合同文件中对其工程量计算\n规则、计量单位、适用范围、工作内容等予以说明。\n( 4 )工程量清单编制按相应工程国家及行业工程量计算标准的清单项目分类、计\n量单位和工程量计算规则， 依据设计图纸及技术标准规范的要求，清单项目列项明确、\n边界清晰、便于计价和支付的原则，进行编制可按正常施工程序编排清单项目 、按工程\n量计算标准的规定进行清单列项，工程量清单编码宜从小到大排列。\n( 5 )工程量清单的清单项目价款确定可采用单价计价、总价计价方式，根据工程\n项目特点及实际情况不宜采用单价计价、 总价计价方式的，可采用费率计价等其他计价\n方式的，并应在招标文件和合同文件中对其计价要求、价款调整规则等予以说明。\n( 6 )工程量清单的清单项目综合单价及合价应为税前(不含增值税)的全费用价\n格，由人工费、材料费、施工机具使用费、管理费、利润等组成，包括相应清单项目约\n定(或合理)范围的风险费以及一切不可或缺的辅助工作所需的费用;清单项目的税金\n应填写在增值税中，但其他项目清单中的专业工程暂估价己含增值税，增值税中不应再\n计取其相应税金。\n(7)综合单价分析表应明确各清单项目综合单价及按项计价项目价格的费用构成\n计算方法，其综合单价和按项计价项目价格应与工程量清单内的相应清单项目综合单价\n\n第16童工程量清单计价 251\n和价格完全一致...',
+    memory: '要点：(1)使用财政资金或国有资金投资的建设工程，应采用工程量清单计价。 | 多选题，逐一验证各选项。',
+    explanation: '选项A正确，国有资金投资的建设工程招标，招标人必须编制最高投标限价。选项B错误，'
+  },
+  {
+    type: 'multi',
+    question: '关于投标人进行工程量清单报价的说法，正确的有（ ）。',
+    options: ["投标报价不得低于工程成本", "暂列金额应根据招标工程量清单列出的金额填写", "投标人对投标报价的任何优惠均应反映在相应的综合单价中", "暂估价应依据投标人市场询价结果进行填报", "投标人应在综合单价中计入招标文件要求其承担的风险费用"],
+    answer: [0, 1, 2, 4],
+    page: 'p.248-274',
+    knowledge: '16.1.3 工程量清单计价的一般规定\n(1)使用财政资金或国有资金投资的建设工程，应采用工程量清单计价。\n( 2 )工程量清单可按分部分项工程项目清单、措施项目清单、其他项目清单、增\n值税分别编制，并主要以分部分项工程项目清单反映建设工程的实体工程。\n( 3 )工程量清单的清单项目应根据招标图纸及技术标准规范、相应工程国家及行业\n工程量计算标准和计价标准的规定编制，工程量清单根据工程项目特点进行补充完善、\n另行约定计量方式或采用其他清单形式的，应在招标文件和合同文件中对其工程量计算\n规则、计量单位、适用范围、工作内容等予以说明。\n( 4 )工程量清单编制按相应工程国家及行业工程量计算标准的清单项目分类、计\n量单位和工程量计算规则， 依据设计图纸及技术标准规范的要求，清单项目列项明确、\n边界清晰、便于计价和支付的原则，进行编制可按正常施工程序编排清单项目 、按工程\n量计算标准的规定进行清单列项，工程量清单编码宜从小到大排列。\n( 5 )工程量清单的清单项目价款确定可采用单价计价、总价计价方式，根据工程\n项目特点及实际情况不宜采用单价计价、 总价计价方式的，可采用费率计价等其他计价\n方式的，并应在招标文件和合同文件中对其计价要求、价款调整规则等予以说明。\n( 6 )工程量清单的清单项目综合单价及合价应为税前(不含增值税)的全费用价\n格，由人工费、材料费、施工机具使用费、管理费、利润等组成，包括相应清单项目约\n定(或合理)范围的风险费以及一切不可或缺的辅助工作所需的费用;清单项目的税金\n应填写在增值税中，但其他项目清单中的专业工程暂估价己含增值税，增值税中不应再\n计取其相应税金。\n(7)综合单价分析表应明确各清单项目综合单价及按项计价项目价格的费用构成\n计算方法，其综合单价和按项计价项目价格应与工程量清单内的相应清单项目综合单价\n\n第16童工程量清单计价 251\n和价格完全一致...',
+    memory: '要点：(1)使用财政资金或国有资金投资的建设工程，应采用工程量清单计价。 | 多选题，逐一验证各选项。',
+    explanation: 'D错误，专业工程暂估价必须按照招标工程量清单中列出的金额填写。'
+  },
+  {
+    type: 'single',
+    question: '投标报价时，若投标人发现招标工程量清单项目特征描述与施工图纸不符，应以（ ）进行报 价。',
+    options: ["投标人按规范修正后的项目特征", "投标人参照以往完成的实际施工的项目特征", "招标文件中的施工图纸", "招标工程量清单的项目特征描述"],
+    answer: [3],
+    page: 'p.248-274',
+    knowledge: '他项目费投标报价时应遵循以下原则:\n(1)暂列金额按招标工程量清单中列出的金额填写。\n( 2 )暂估价不得变动和更改。 暂估价中的材料、工程设备暂估价必须按照招标人\n提供的暂估单价计入清单项目的综合单价;专业工程暂估价按招标工程量清单中列出的\n金额填写。 材料、 工程设备暂估单价和专业工程暂估价均由招标人提供，为暂估价格，\n在工程实施过程中，对于不同类型的材料与专业工程采用不同的计价方法。\n( 3 )计日工按招标工程量清单中列出的项目和数量，自主确定综合单价并计算计\n日工金额。\n( 4 )总承包服务费根据招标文件中提出的需要技标人提供服务的范围、 内容、要\n求及其招标工程量清单的特征描述自主确定，并列明其相应的计算方法。\n4. 税金项目计价表的编制\n税金应按国家政府主管部门的规定计算，不得作为竞争性费用。 这是由于税金的\n计取标准是依据有关法律、法规和政策规定制定的，具有强制性。 因此，投标人在投标\n报价时必须按照国家政府主管部门的有关规定计算税金。\n5. 投标报价的汇总\n招标工程量清单与计价表中列明的所有需要填写单价和合价的项目，投标人均应\n填写且只允许有一个报价。 未填写单价和合价的项目，可视为此项费用己包含在已标价\n工程量清单其他相关项目的单价和合价之中。\n投标总价应当与分部分项工程项目 、 措施项目、其他项目、税金的合计金额一致，\n即投标人在进行工程量清单招标的投标报价时，不能进行投标总价优惠(或降价、 让\n利) ，投标人对投标报价的任何优惠(或降价、让利)均应反映在相应清单项目的综合\n单价中。\n【例 16.4-1】某多层砖泪住宅工程，其基础工程的招标工程量清单见表 16.4-1 ，根\n据企业自主报价原则，管理费按人工费、材料费、施工机具使用费的 10% 计取，利润\n\n第才6章工程量清单计价 271\n按人工费、材料费、施工机具使用费三项之和的 5% 计取，不考虑措施...',
+    memory: '要点：他项目费投标报价时应遵循以下原则:',
+    explanation: '在招投标过程中，若出现工程量清单特征描述与设计图纸不符，投标人应以招标工程量清 单的项目特征描述为准，确定投标报价的综合单价。'
+  },
+  {
+    type: 'single',
+    question: '下列四种情形中，适宜采用固定总价合同的工程是（ ）。',
+    options: ["工期6个月，规模小且施工图设计已审查批准的办公楼工程", "采用某种新技术且较复杂，工期5年的海底隧道工程", "采用工程量清单计价，只有初步设计图纸，工期2年的地铁站房建设工程", "特大暴雨过后的紧急抢险工程"],
+    answer: [0],
+    page: 'p.248-274',
+    knowledge: '16.1.3 工程量清单计价的一般规定\n(1)使用财政资金或国有资金投资的建设工程，应采用工程量清单计价。\n( 2 )工程量清单可按分部分项工程项目清单、措施项目清单、其他项目清单、增\n值税分别编制，并主要以分部分项工程项目清单反映建设工程的实体工程。\n( 3 )工程量清单的清单项目应根据招标图纸及技术标准规范、相应工程国家及行业\n工程量计算标准和计价标准的规定编制，工程量清单根据工程项目特点进行补充完善、\n另行约定计量方式或采用其他清单形式的，应在招标文件和合同文件中对其工程量计算\n规则、计量单位、适用范围、工作内容等予以说明。\n( 4 )工程量清单编制按相应工程国家及行业工程量计算标准的清单项目分类、计\n量单位和工程量计算规则， 依据设计图纸及技术标准规范的要求，清单项目列项明确、\n边界清晰、便于计价和支付的原则，进行编制可按正常施工程序编排清单项目 、按工程\n量计算标准的规定进行清单列项，工程量清单编码宜从小到大排列。\n( 5 )工程量清单的清单项目价款确定可采用单价计价、总价计价方式，根据工程\n项目特点及实际情况不宜采用单价计价、 总价计价方式的，可采用费率计价等其他计价\n方式的，并应在招标文件和合同文件中对其计价要求、价款调整规则等予以说明。\n( 6 )工程量清单的清单项目综合单价及合价应为税前(不含增值税)的全费用价\n格，由人工费、材料费、施工机具使用费、管理费、利润等组成，包括相应清单项目约\n定(或合理)范围的风险费以及一切不可或缺的辅助工作所需的费用;清单项目的税金\n应填写在增值税中，但其他项目清单中的专业工程暂估价己含增值税，增值税中不应再\n计取其相应税金。\n(7)综合单价分析表应明确各清单项目综合单价及按项计价项目价格的费用构成\n计算方法，其综合单价和按项计价项目价格应与工程量清单内的相应清单项目综合单价\n\n第16童工程量清单计价 251\n和价格完全一致...',
+    memory: '要点：(1)使用财政资金或国有资金投资的建设工程，应采用工程量清单计价。',
+    explanation: '根据计价方式不同，施工合同可以分为总价合同、单价合同和成本加酬金合同三种形式。 其中，固定总价合同适用于工期较短、设计深度较深，以及工程明确范围、技术简单、风险小等情况。'
+  },
+  {
+    type: 'single',
+    question: '某土方工程依据《建设工程工程量清单计价标准》签订了单价合同，招标清单中土方开挖工程量 为8000m³，施工过程中承包人采用了放坡的开挖方式，完工计量时，承包人因放坡增加土方开挖量 1000m³，因工作面增加土方开挖量1600m³，因施工操作不慎塌方增加土方开挖量500m³，则应予结算的土 方开挖工程量为（ ）m³。',
+    options: ["11100", "10600", "9000", "8000"],
+    answer: [3],
+    page: 'p.276-380',
+    knowledge: '1.1.1 利息与利率\n1. 利息的含义\n在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所\n获资金数额的部分，称为利息，是债务人按照约定的利率、计息周期和付息方式支付给\n债权人的报酬，不包括因建立债权债务关系而由债务人支付的评估费、保险费等费用，\n也不包括债权人为实现债权而产生的诉讼费、保全费、执行费等费用。 债务人最初从债\n权人所获资金数额为本金。 用公式表示为:\nI=F-P ( 1.1-1)\n式中 I一一利息;\nF一一债务人支付给债权人的资金总额，即还本付息总额;\nP一一债务人最初从债权人所获资金数额，即本金。\n资金债权债务关系中，本金、利息及资金流动关系如图1.1-1 所示。\n\n2 第1 篇 工 程经济\n2. 利息的本质\n表象上看，利息是债务人偿还资金或兑付债券时支付的资金总额超过其借款或发\n行债券所获资金的数额。 从本质上看，利息是对资金供给方(债权人)放弃一定时期资\n金使用权的补偿，即对资金供给方(债权人)丧失该时期利用资金消费、生产或投资\n权利的补偿，是资金供给者的报酬(收益)，同时也是资金需求者使用资金的代价(成\n本)。 在债权债务关系中，资金需求者不仅要支付利息，到期还需要偿还本金，因此，\n利息最终只能来源于资金发挥运营职能而产生的增值。\n本金P 本金P\n本金P\n本金P+利息I\n3. 利息对经济活动的影响\n利息在市场经济运行中会影响有关主体的行为。\n(1)影响企业行为\n利息作为资金使用成本，本质来源于企业创造的利润，因此企业必须合理利用资\n金，减少资金占用，提高资金周转效率;同时，利息水平与企业生产经营利润水平比\n较，会直接影响企业资金筹措决策。\n( 2 )影响居民资产选择行为\n居民拥有的资金，可用于消费、储蓄或投资，利息收入的高低，是居民资金使用\n方式决策的重要依据，从而影响其资产使用行为。\n( 3 )影响政府行为\n由于利息对企业和居...',
+    memory: '要点：在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所',
+    explanation: '对于不符合合同文件要求的工程，承包人超出施工图纸范围或因承包人原因造成返工的工 程量，不予计量。所以本题选择D。'
+  },
+  {
+    type: 'single',
+    question: '某混凝土工程招标清单工程量为200m³，合同约定的综合单价为600元/m³，当实际完成并经监理工 程师确认的工程量超过清单工程量15%时可调整综合单价，调价系数为0.9。施工过程中，因设计变更导 致实际工程量为250m³。则该混凝土工程的工程价款为（ ）万元。',
+    options: ["12.00", "14.88", "14.74", "15.00"],
+    answer: [1],
+    page: 'p.276-380',
+    knowledge: '目施工过程中不断涌现，施工企业在较大深度和广度上实现了机械化和自动\n化，建筑设备成为施工企业生产力不可缺少的重要组成部分。因此，作为工\n程项目的管理者需要对设备磨损的类型及补偿方式、设备经济寿命、设备更\n新方案经济分析和设备租赁方案经济分析相关知识有所掌握和了解。\n4.1\n设备磨损与补偿\n作为企业生产的重要物质条件，企业购置的设备，元论是使用还是闲置状态都会\n发生磨损。设备磨损是设备在使用或闲置过程中由于物理作用(如冲击力、摩擦力、振\n动、扭转等)、化学作用(如锈蚀、 老化等)或技术进步等的影响，使其遭受了损耗。\n设备磨损分为有形磨损、无形磨损和综合磨损三种类型。',
+    memory: '要点：目施工过程中不断涌现，施工企业在较大深度和广度上实现了机械化和自动',
+    explanation: '200×（1+15%）=230m³；230×600+（250-230）×600×0.9=138000+10800=148800元 =14.88万元。'
+  },
+  {
+    type: 'single',
+    question: '某工程施工合同约定根据价格调整公式调整合同价，已知不调值部分占合同价的比例为15%，可参 与调值部分的费用类型、占合同总价的比例和相关价格指数见下表，若结算当月完成的合同额为1000万 元，则调整后的合同金额为（ ）。',
+    options: ["1050", "1034", "1017", "1000 占占合合同同总价价的的比比例例 基基准准日日期期价价格格指指数数 合合同同签签订订时价价格格指指数数 结结算算时价价格格指指数数 人工 30% 101 103 106 钢筋 20% 101 110 105 混凝土 25% 105 109 115 木材 10% 102 102 105"],
+    answer: [0],
+    page: 'p.276-380',
+    knowledge: '例如，捣制混凝土结构木模板用量的计算公式如下:\n一次使用量=净用量 x(I +操作损耗率( 14.2-14)\n+\n一次使用量 X [1 (周转次数一l)x 补损率]\n周转使用量~ -~-，..~ ~\'.\'.\': :,,: -/y- •. \'/\' . " (14.2-15 )\n周转次数\n\n200 第3篇 工 程计价\n一次使用量 X (1一补损率)\n回收量= ( 14.2-16)\n周转次数\n摊销量=周转使用量一回收量×回收折价率 ( 14.2一17)\n又如，预制混凝土构件的模板用量的计算公式如下:\n一次使用量=净用量 x(1 +操作损耗率) (14.2-18)\n一次使用量\n摊销量= (14.2-19)\n周转次数',
+    memory: '要点：例如，捣制混凝土结构木模板用量的计算公式如下:',
+    explanation: '调整后的合同金额=合同价×（固定因素系数+∑各变动因素系数×变化率）=1000× [15%+30%× 106/101+20%×105/101+25%×115/105+10%× 105/102]=1050。所以本题选择A。'
+  },
+  {
+    type: 'single',
+    question: '根据《建设工程工程量清单计价标准》（GB/T 50500-2024），因工程变更引起分部分项工程的清 单项目变化时，关于综合单价的确定，下列说法正确的是（ ）。',
+    options: ["实施相同项目特征的清单项目，应采用相应的合同单价", "相同施工条件下实施类似项目特征的清单项目，应采用相应的合同单价", "类似施工条件下实施相同项目特征的清单项目，应采用类似清单项目的合同单价换算调整后的综 合单价", "相同施工条件下实施不同项目特征的清单项目，可采用类似清单项目的合同单价换算调整后的综 合单价"],
+    answer: [2],
+    page: 'p.276-380',
+    knowledge: '14.1.1 工程造价管理标准体系\n工程造价管理标准是指除了法律、法规规范外，还应以国家标准、行业标准等规\n范性文件进行规范的工程管理和工程造价咨询行为、质量的有关技术要求。\n工程造价管理标准体系涵盖统一工程造价管理的基本术语、费用构成等的基础标准;\n规范工程造价管理行为、项目划分和工程量计算规则等的管理规范;规范各类工程造价\n成果文件编制的业务操作规程;规范工程造价咨询质量和档案质量的标准;规范工程造\n价指数发布及信息交换的信息标准等。工程造价管理标准体系的划分如图 14.1-1 所示。\n1. 基础标准\n主要包括:\n( 1 ) (工程造价术语标准>> GB/T 50875-2013;\n(2) (建设工程计价设备材料划分标准>> GB/T 50531-2009;\n( 3 )有关建设工程费用构成通则。建设工程费用构成和分类是工程计价最重要的\n基础工作，目前我国建筑安装工程费用构成仍以规范性文件"建筑安装工程费用项目组\n成"的形式来发布，执行的是《住房城乡建设部 财政部关于印发〈建筑安装工程费用\n项目组成〉的通知>> (建标( 2013 J 44 号) ，建筑安装工程费用项目组成是计算建筑安\n装工程费的最主要依据。\n2. 管理规范\n主要包括:\n( 1 ) (建设工程工程量清单计价标准>> GB/T 50500-2024;\n(2) (建设工程造价咨询规范>> GB/T 51095-2015;\n\n190 第3篇 工 程计价\n( 3 ) <<建筑工程建筑面积计算规范> GB/T 50353- 2013;\n(4 )有关建设工程工程量计算标准，包括《房屋建筑与装饰工程工程量计算标准》\nGB/T 50854-2024、《仿古建筑工程工程量计算标准> GB/T 50855-2024、《通用安装\n工程工程量计算标准> GB/T 50856-2024、《市政工程工程量计算标准> GB/T 508...',
+    memory: '要点：工程造价管理标准是指除了法律、法规规范外，还应以国家标准、行业标准等规',
+    explanation: ''
+  },
+  {
+    type: 'multi',
+    question: '下列导致承包人工期延误和费用增加的事项中，承包人可同时索赔工期、费用和利润的有（ ）。',
+    options: ["发包人提供的材料和工程设备不符合合同要求", "发包人延迟提供施工场地", "施工过程中发现文物", "发包人提供资料错误而导致承包人返工", "承包人遇到不利水文条件"],
+    answer: [0, 1, 3],
+    page: 'p.276-380',
+    knowledge: '17.1.4 工程变更计量\n(1)工程变更引起工程量增减的，应按合同约定的工程量计算规则及适用的国家\n及行业工程量计算标准的规定计算承包人完成变更工程应予计量的工程量。\n( 2 )采用单价合同的工程，按变更指令及发承包双方确认的实际施工图纸重新计\n量分部分项工程项目清单的所有清单项目及其工程量，并与合同图纸工程量清单项目及\n其工程量相比较，计量清单差异的增减变更项目及其变更工程量。\n( 3 )采用总价合同的工程，按变更指令和发包人颁发或确认的实际施工图纸与合\n\n278 第3篇工程计价\n同图纸相比较，差异部分的分部分项工程项目清单即为工程变更项目 ，应按合同约定的\n工程量计算规则及适用的国家及行业工程量计算标准的清单项目分类和工程量计算规则\n计算变更项目及其变更工程量。\n( 4 )由于工程变更引致的措施项目变化，应按发包人批准的承包人专为工程变更拟\n定的实施方案或实际发生内容，计算其因工程变更需要增加投入的施工管理人员、增加\n搭设的临时设施及其他增加的施工措施工程(工作)量;工程变更引致合同工期变化的，\n应依据发包人批准的工期延长或缩短的时间计算调整，作为计算变更工程价格的依据。',
+    memory: '要点：(1)工程变更引起工程量增减的，应按合同约定的工程量计算规则及适用的国家 | 多选题，逐一验证各选项。',
+    explanation: 'C选项，施工过程中发现文物，可以索赔工期、费用。 E选项，承包人遇到不利水文条件，可以索赔工期、费用'
+  },
+  {
+    type: 'single',
+    question: '某工程在施工过程中，由于不可抗力造成永久工程损失53万元，承包人受伤人员医药费6万元，施 工机具损失18万元，复工后承包人按发包人要求清理工程费用8万元，以上费用应由发包人承担的金额为 （ ）万元。',
+    options: ["32", "61", "69", "87"],
+    answer: [1],
+    page: 'p.276-380',
+    knowledge: '17.1.4 工程变更计量\n(1)工程变更引起工程量增减的，应按合同约定的工程量计算规则及适用的国家\n及行业工程量计算标准的规定计算承包人完成变更工程应予计量的工程量。\n( 2 )采用单价合同的工程，按变更指令及发承包双方确认的实际施工图纸重新计\n量分部分项工程项目清单的所有清单项目及其工程量，并与合同图纸工程量清单项目及\n其工程量相比较，计量清单差异的增减变更项目及其变更工程量。\n( 3 )采用总价合同的工程，按变更指令和发包人颁发或确认的实际施工图纸与合\n\n278 第3篇工程计价\n同图纸相比较，差异部分的分部分项工程项目清单即为工程变更项目 ，应按合同约定的\n工程量计算规则及适用的国家及行业工程量计算标准的清单项目分类和工程量计算规则\n计算变更项目及其变更工程量。\n( 4 )由于工程变更引致的措施项目变化，应按发包人批准的承包人专为工程变更拟\n定的实施方案或实际发生内容，计算其因工程变更需要增加投入的施工管理人员、增加\n搭设的临时设施及其他增加的施工措施工程(工作)量;工程变更引致合同工期变化的，\n应依据发包人批准的工期延长或缩短的时间计算调整，作为计算变更工程价格的依据。',
+    memory: '重点：(1)工程变更引起工程量增减的，应按合同约定的工程量计算规则及适用的国家',
+    explanation: '不可抗力，各自承担各自的损失，本题应由发包人承担的费用是 53+8=61 万元。'
+  },
+  {
+    type: 'single',
+    question: '某工程在施工过程中，由于发包人设计变更导致停工，承包人的工人窝工10个工日。每个工日单 价为250元；承包人租赁的一台挖土机窝工3个台班，挖土机台班租赁费为800元；承包人自有的一台自卸 汽车窝工3个台班，该自卸汽车台班折旧费为400元，台班单价为700元，则承包人可以向发包人索赔的费 用为（ ）元。',
+    options: ["6100", "4900", "5500", "7000"],
+    answer: [0],
+    page: 'p.276-380',
+    knowledge: '【例 8.2-1】某建筑业企业与 A业主签订了一项合同总造价为 3000 万元的建造(施',
+    memory: '要点：【例 8.2-1】某建筑业企业与 A业主签订了一项合同总造价为 3000 万元的建造(施',
+    explanation: '索赔的费用：10×250+3×800+3×400=6100万元。'
+  },
+  {
+    type: 'single',
+    question: '工程施工合同约定：合同总额2100万元，合同工期5个月，预付款210万元，进度款按月支付；质 量保证金按工程价款的10%逐月扣留，累计扣留至合同总额的3%停止扣留；预付款在最后两个月等额扣 回。承包人每月实际完成并经监理工程师签证确认的工程价款金额如下表，则第5个月发包人应支付的工 程进度款金额为（ ）万元。',
+    options: ["290", "345", "395", "450 月份 1 2 3 4 5 实际完成的工程价款金额 300 500 400 400 500"],
+    answer: [2],
+    page: 'p.276-380',
+    knowledge: '17.1.4 工程变更计量\n(1)工程变更引起工程量增减的，应按合同约定的工程量计算规则及适用的国家\n及行业工程量计算标准的规定计算承包人完成变更工程应予计量的工程量。\n( 2 )采用单价合同的工程，按变更指令及发承包双方确认的实际施工图纸重新计\n量分部分项工程项目清单的所有清单项目及其工程量，并与合同图纸工程量清单项目及\n其工程量相比较，计量清单差异的增减变更项目及其变更工程量。\n( 3 )采用总价合同的工程，按变更指令和发包人颁发或确认的实际施工图纸与合\n\n278 第3篇工程计价\n同图纸相比较，差异部分的分部分项工程项目清单即为工程变更项目 ，应按合同约定的\n工程量计算规则及适用的国家及行业工程量计算标准的清单项目分类和工程量计算规则\n计算变更项目及其变更工程量。\n( 4 )由于工程变更引致的措施项目变化，应按发包人批准的承包人专为工程变更拟\n定的实施方案或实际发生内容，计算其因工程变更需要增加投入的施工管理人员、增加\n搭设的临时设施及其他增加的施工措施工程(工作)量;工程变更引致合同工期变化的，\n应依据发包人批准的工期延长或缩短的时间计算调整，作为计算变更工程价格的依据。',
+    memory: '重点：(1)工程变更引起工程量增减的，应按合同约定的工程量计算规则及适用的国家',
+    explanation: '质保金总额2100×0.03=63万元，质保金对应的工程款基数：63/10%=630万元，故在第二个 月（300+500=800＞630）已扣除完质保金，则第五个月应支付进度款为：500-（210/2）=395万元 第十十八八章 工程总承包计计价价'
+  },
+  {
+    type: 'single',
+    question: '关于工程总承包模式的适用情形中，表述正确的是（ ）。',
+    options: ["可行性研究报告批准后发包的，宜采用设计施工总承包（DB）", "方案设计批准后发包的，仅可采用设计采购施工总承包（EPC）模式", "初步设计批准后发包的，宜采用设计采购施工总承包（EPC）模式", "相比于施工总承包，采用工程总承包模式的发承包双方都可能面临更大的风险"],
+    answer: [3],
+    page: 'p.276-380',
+    knowledge: '具有下列情形时，发包人不宜采用设计采购施工总承包 (EPC )，可采用设计施工\n总承包 (DB ):\n(1)投标人没有足够的时间或信息仔细审核发包人要求，或没有足够的时间或信\n息进行设计、风险评估和估价;\n( 2 )施工涉及实质性地下工程或投标人无法检查的其他区域的工程;\n( 3 )发包人要密切监督或控制承包人的工作，或审查大部分施工图纸。\n3. 不同发包阶段工程总承包模式的适用情形\n建设项目工程总承包可在可行性研究报告、方案设计或初步设计批准后进行。 发\n包人在确定建设项目工程总承包发包阶段后，可依据下列规定选择工程总承包模式:\n(1)可行性研究报告批准后发包的，宜采用设计采购施工总承包 (EPC) 模式。\n( 2 )方案设计批准后发包的，可采用设计采购施工总承包 (EPC) 或设计施工总承\n包 (DB) 模式。\n( 3 )初步设计批准后发包的，宜采用设计施工总承包 (DB) 模式。',
+    memory: '要点：具有下列情形时，发包人不宜采用设计采购施工总承包 (EPC )，可采用设计施工',
+    explanation: 'D选项表述正确。 A错误，可行性研究报告批准后发包的，宜采用设计采购施工总承包（EPC）模式。 B错误，方案设计批准后发包的，可采用设计采购施工总承包（EPC）或设计施工总承包（DB）模 式。 C错误，初步设计批准后发包的，宜采用设计施工总承包（DB）模式。'
+  },
+  {
+    type: 'single',
+    question: '初步设计批准后实行工程总承包发包的项目，其投资控制目标应根据发包内容按照（ ）确 定。',
+    options: ["投资估算中与发包内容对应的总金额", "设计概算中与发包内容对应的总金额", "已标价工程量清单中的总价金额", "设计概算中与发包内容对应的工程费用总金额"],
+    answer: [1],
+    page: 'p.276-380',
+    knowledge: '17.1.4 工程变更计量\n(1)工程变更引起工程量增减的，应按合同约定的工程量计算规则及适用的国家\n及行业工程量计算标准的规定计算承包人完成变更工程应予计量的工程量。\n( 2 )采用单价合同的工程，按变更指令及发承包双方确认的实际施工图纸重新计\n量分部分项工程项目清单的所有清单项目及其工程量，并与合同图纸工程量清单项目及\n其工程量相比较，计量清单差异的增减变更项目及其变更工程量。\n( 3 )采用总价合同的工程，按变更指令和发包人颁发或确认的实际施工图纸与合\n\n278 第3篇工程计价\n同图纸相比较，差异部分的分部分项工程项目清单即为工程变更项目 ，应按合同约定的\n工程量计算规则及适用的国家及行业工程量计算标准的清单项目分类和工程量计算规则\n计算变更项目及其变更工程量。\n( 4 )由于工程变更引致的措施项目变化，应按发包人批准的承包人专为工程变更拟\n定的实施方案或实际发生内容，计算其因工程变更需要增加投入的施工管理人员、增加\n搭设的临时设施及其他增加的施工措施工程(工作)量;工程变更引致合同工期变化的，\n应依据发包人批准的工期延长或缩短的时间计算调整，作为计算变更工程价格的依据。',
+    memory: '要点：(1)工程变更引起工程量增减的，应按合同约定的工程量计算规则及适用的国家',
+    explanation: '发包人采用工程总承包模式时，应根据发包内容，按照下列规定作为建设项目控制投资的 基础：(1）在可行性研究报告批准或方案设计后，按照投资估算中与发包内容对应的总金额作为投资控 制目标; (2）在初步设计批准后，按照设计概算中与发包内容对应的总金额作为投资控制目标。'
+  },
+  {
+    type: 'single',
+    question: '某工程总承包合同为可调价总价合同，若签约合同价中的预备费按合同约定支付后仍有余额，则 余额应归（ ）所有。',
+    options: ["发包人", "监理人", "承包人", "造价咨询单位"],
+    answer: [0],
+    page: 'p.276-380',
+    knowledge: '2 本表一式四份，由承包人在收到发包人(监理人)的口头或书面通知后，需要价款结算支付时填写，\n发包人、监理人、造价咨询人、承包人各存一份。\n5. 现场签证应关注的问题\n进行现场签证时， 要关注以下几个问题。\n(1)时效性问题\n例如:某工程对镀辞钢管价格的确认，既没有标明签署时间，也没有施工发生的\n时间。 按照当地造价信息公布的市场指导价， 5 月份 DN5 镀特钢管单价与 7 月份的单',
+    memory: '要点：2 本表一式四份，由承包人在收到发包人(监理人)的口头或书面通知后，需要价款结算支付时填写，',
+    explanation: '工程总承包为可调总价合同，已签约合同价中的预备费应由发包人掌握使用，发包人按照 合同约定支付后，预备费如有余额，应归发包人所有；'
+  },
+  {
+    type: 'single',
+    question: '初步设计后清单编制中，第五级所代表的编码是 （ ）。',
+    options: ["扩大分部分类码", "扩大分项分类码", "初步设计后自编码", "工序分类码"],
+    answer: [0],
+    page: 'p.276-380',
+    knowledge: '第七级为初步设计后自编码， 由两位阿拉伯数字组成，在同一扩大分项存在多种\n情况时使用。\n18.1.5\n工程总承包费用价格清单\n工程总承包费用价格清单是由承包人按照发包人提供的项目清单中规定的格式和\n..,',
+    memory: '要点：第七级为初步设计后自编码， 由两位阿拉伯数字组成，在同一扩大分项存在多种',
+    explanation: '初步设计后清单编制中，第五级所代表的编码是扩大分部分类码。第六级所代表的编码是 扩大分项分类码。第七级所代表的编码是初步设计后自编码。'
+  },
+  {
+    type: 'single',
+    question: '某工程签订可调总价合同，其签约合同价为350万元，预备费为20万元，在竣工后办理结算时，合 同约定调增合同价格，调增部分为15万元，由于施工场地协调问题，建设单位晚移交场地7天，造成承包 人损失12万元。则该工程可调总价合同的竣工结算价为（ ）万元。',
+    options: ["385", "357", "365", "370"],
+    answer: [1],
+    page: 'p.276-380',
+    knowledge: '发包人认为由于承包人的原因造成发包人损失的，可按承包人索赔和处理的程序\n进行索赔和处理。 发包人要求赔偿时，可以选择下列一项或几项方式获得赔偿:\n(1)延长质量缺陷修复期限;\n(2) 要求承包人支付实际发生的额外费用;\n\n298 第3篇 工程计价\n( 3 )要求承包人按合同的约定支付违约金。\n承包人应付给发包人的工程索赔金额可从拟支付给承包人的进度款、 施工过程结\n算款或竣工结算款中扣除。',
+    memory: '重点：发包人认为由于承包人的原因造成发包人损失的，可按承包人索赔和处理的程序',
+    explanation: '可调总价合同的竣工结算价=签约合同价-预备费±合同约定调整价款和索赔的金额=350- 20+15=12=357万元，故本题选择B。 第十十九九章 国际工程投投标标报价'
+  },
+  {
+    type: 'single',
+    question: '国际工程投标中，投标人在投标截止日前发现招标工程量清单中某分项工程的工程量有计算错 误，宜采取的做法是（ ）。',
+    options: ["按照投标人自行修正的工程量填报单价，另在投标函中予以说明", "电话咨询招标人，根据招标人口头认可的工程量填报单价", "按照原招标文件的工程量填报单价，可另在投标函中予以说明", "按照施工中可能发生的工程量填报单价，另在投标函中予以说明"],
+    answer: [2],
+    page: 'p.276-380',
+    knowledge: '17.1.4 工程变更计量\n(1)工程变更引起工程量增减的，应按合同约定的工程量计算规则及适用的国家\n及行业工程量计算标准的规定计算承包人完成变更工程应予计量的工程量。\n( 2 )采用单价合同的工程，按变更指令及发承包双方确认的实际施工图纸重新计\n量分部分项工程项目清单的所有清单项目及其工程量，并与合同图纸工程量清单项目及\n其工程量相比较，计量清单差异的增减变更项目及其变更工程量。\n( 3 )采用总价合同的工程，按变更指令和发包人颁发或确认的实际施工图纸与合\n\n278 第3篇工程计价\n同图纸相比较，差异部分的分部分项工程项目清单即为工程变更项目 ，应按合同约定的\n工程量计算规则及适用的国家及行业工程量计算标准的清单项目分类和工程量计算规则\n计算变更项目及其变更工程量。\n( 4 )由于工程变更引致的措施项目变化，应按发包人批准的承包人专为工程变更拟\n定的实施方案或实际发生内容，计算其因工程变更需要增加投入的施工管理人员、增加\n搭设的临时设施及其他增加的施工措施工程(工作)量;工程变更引致合同工期变化的，\n应依据发包人批准的工期延长或缩短的时间计算调整，作为计算变更工程价格的依据。',
+    memory: '要点：(1)工程变更引起工程量增减的，应按合同约定的工程量计算规则及适用的国家',
+    explanation: '工程量复核不仅是为了便于准确计算投标价格，更是今后在实施工程中测量每项工程量的 依据，也是安排施工进度计划、选定施工方案的重要依据。当发现遗漏或相差较大时，投标人不能随便 改动工程量，仍应按照招标文件的要求填报自己的报价，但可另在投标函中适当予以说明。'
+  },
+  {
+    type: 'multi',
+    question: '投标人在国际工程投标的标前会议上的做法，正确的有（ ）。',
+    options: ["对工程内容范围不清的问题请业主作出说明", "对容易产生歧义理解的合同条件，请业主给予解释", "对投标文件中图纸与技术说明矛盾之处，提出己方的修改技术要求", "提出对业主有利的设计方案修改建议", "详细阐述己方施工方案的优势和竞争力"],
+    answer: [0, 1],
+    page: 'p.276-380',
+    knowledge: '1.1.1 利息与利率\n1. 利息的含义\n在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所\n获资金数额的部分，称为利息，是债务人按照约定的利率、计息周期和付息方式支付给\n债权人的报酬，不包括因建立债权债务关系而由债务人支付的评估费、保险费等费用，\n也不包括债权人为实现债权而产生的诉讼费、保全费、执行费等费用。 债务人最初从债\n权人所获资金数额为本金。 用公式表示为:\nI=F-P ( 1.1-1)\n式中 I一一利息;\nF一一债务人支付给债权人的资金总额，即还本付息总额;\nP一一债务人最初从债权人所获资金数额，即本金。\n资金债权债务关系中，本金、利息及资金流动关系如图1.1-1 所示。\n\n2 第1 篇 工 程经济\n2. 利息的本质\n表象上看，利息是债务人偿还资金或兑付债券时支付的资金总额超过其借款或发\n行债券所获资金的数额。 从本质上看，利息是对资金供给方(债权人)放弃一定时期资\n金使用权的补偿，即对资金供给方(债权人)丧失该时期利用资金消费、生产或投资\n权利的补偿，是资金供给者的报酬(收益)，同时也是资金需求者使用资金的代价(成\n本)。 在债权债务关系中，资金需求者不仅要支付利息，到期还需要偿还本金，因此，\n利息最终只能来源于资金发挥运营职能而产生的增值。\n本金P 本金P\n本金P\n本金P+利息I\n3. 利息对经济活动的影响\n利息在市场经济运行中会影响有关主体的行为。\n(1)影响企业行为\n利息作为资金使用成本，本质来源于企业创造的利润，因此企业必须合理利用资\n金，减少资金占用，提高资金周转效率;同时，利息水平与企业生产经营利润水平比\n较，会直接影响企业资金筹措决策。\n( 2 )影响居民资产选择行为\n居民拥有的资金，可用于消费、储蓄或投资，利息收入的高低，是居民资金使用\n方式决策的重要依据，从而影响其资产使用行为。\n( 3 )影响政府行为\n由于利息对企业和居...',
+    memory: '要点：在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所 | 多选题，逐一验证各选项。',
+    explanation: '标前会议时，投标人对工程内容范围不清的问题，请业主说明；对产生歧义理解的合同条 件，请业主给予解释，均正确。对招标文件中图纸与技术说明矛盾之处，请业主说明，但不应提出己方 的修改技术要求，故C错误。标前会议，投标人不应对业主提出有利的设计方案修改建议，不应否定招标 人，且不应详细阐述己方施工方案的优势和竞争力。故通过分析，本题选择AB。'
+  },
+  {
+    type: 'single',
+    question: '下列国际工程投标报价组成中，属于现场管理费的是（ ）。',
+    options: ["工程辅助费", "检验试验费", "临时设施工程费Kimmy好帅", "工程保险费"],
+    answer: [1],
+    page: 'p.276-380',
+    knowledge: '临时设施工程费\n保险费\n税金\n保函手续费\n待摊费\n经营业务费\n国际工程 其他待摊费\n投标总报 工程辅助费\nf介组成\n贷款利息\n总部管理费\n利润\n风险费\n开办费\n分包报价\n分包工程费\n总包管理费和利润\n暂列金额(招标人备用金)\n国际工程投标报价要准确划分报价项目和待摊费用项目 。 报价项目就是工程量清\n单上所列的项目，例如平整场地、土方工程、混凝土工程、 钢筋工程等，其具体项目因\n招标工程内容及招标文件规定的计算方法而异。 待摊费用项目不在工程量清单上出现，\n而是作为报价项目的价格组成因素隐含在每项综合单价之内。\n19.1.2\n国际工程投标报价程序\n投标报价作为国际工程投标过程中的关键环节，其工作内容繁多，工作量大，且时\n间往往十分紧迫，因而必须周密考虑，统筹安排，遵照一定的工作程序，使投标报价工作\n有条不紊、 紧张而有序地进行。 国际工程投标报价工作在投标者通过资格预审并获得招\n标文件后开始，其工作程序如图 19.1-1 所示。 在下面各节中仅对其中几个重要环节进行\n阐述。',
+    memory: '要点：暂列金额(招标人备用金)',
+    explanation: '现场管理费包括：工作人员费、办公费、差旅交通费、文体宣教费、固定资产使用费、国 外生活设施使用费、工具用具使用费、劳动保护费、检验试验费等。ACD项都属于其他待摊费用。'
+  },
+  {
+    type: 'single',
+    question: '某国际工程，业主方在招标文件中规定了200万元的暂定金额，则每一个承包商在投标报价时对该 项暂定金额的正确处理方式是（ ）。',
+    options: ["计入投标总报价，并且承包商有权自主使用", "计入投标总报价，但承包商无权自主使用", "不计入投标总价，在实际发生时由业主支付", "不计入投标总价，由工程师决定是否使用"],
+    answer: [1],
+    page: 'p.276-380',
+    knowledge: '17.1.4 工程变更计量\n(1)工程变更引起工程量增减的，应按合同约定的工程量计算规则及适用的国家\n及行业工程量计算标准的规定计算承包人完成变更工程应予计量的工程量。\n( 2 )采用单价合同的工程，按变更指令及发承包双方确认的实际施工图纸重新计\n量分部分项工程项目清单的所有清单项目及其工程量，并与合同图纸工程量清单项目及\n其工程量相比较，计量清单差异的增减变更项目及其变更工程量。\n( 3 )采用总价合同的工程，按变更指令和发包人颁发或确认的实际施工图纸与合\n\n278 第3篇工程计价\n同图纸相比较，差异部分的分部分项工程项目清单即为工程变更项目 ，应按合同约定的\n工程量计算规则及适用的国家及行业工程量计算标准的清单项目分类和工程量计算规则\n计算变更项目及其变更工程量。\n( 4 )由于工程变更引致的措施项目变化，应按发包人批准的承包人专为工程变更拟\n定的实施方案或实际发生内容，计算其因工程变更需要增加投入的施工管理人员、增加\n搭设的临时设施及其他增加的施工措施工程(工作)量;工程变更引致合同工期变化的，\n应依据发包人批准的工期延长或缩短的时间计算调整，作为计算变更工程价格的依据。',
+    memory: '重点：(1)工程变更引起工程量增减的，应按合同约定的工程量计算规则及适用的国家',
+    explanation: '暂列金额是指招标人在工程量清单中暂定并包括在合同价款中的一笔款项。用于施工合同 签订时尚未确定或者不可预见的所需材料、设备、服务的采购，施工中可能发生的工程变更、合同约定 调整因素出现的工程价款调整以及发生的索赔、现场签证确认等的费用，承包商无权自主使用。'
+  },
+  {
+    type: 'multi',
+    question: '关于国际工程投标报价中分项工程单价分析的说法，正确的有（ ）。',
+    options: ["具有可靠定额标准的企业必须采用定额估价法进行单价分析计算", "匡算估价法适合于工程量较大并且所占费用比例较大的分项工程", "机械搁置时间过长又无法在定额估价中给予恰当考虑时，采用作业估价法计算机械费用更合适", "采用作业估价法进行单价分析，估价师的实际经验直接决定估价的准确程度", "为保证估价的正确与合理性，作业估价法的内容应包括制定施工计划和计算各项作业的资源费用 等"],
+    answer: [2, 4],
+    page: 'p.276-380',
+    knowledge: '17.1.4 工程变更计量\n(1)工程变更引起工程量增减的，应按合同约定的工程量计算规则及适用的国家\n及行业工程量计算标准的规定计算承包人完成变更工程应予计量的工程量。\n( 2 )采用单价合同的工程，按变更指令及发承包双方确认的实际施工图纸重新计\n量分部分项工程项目清单的所有清单项目及其工程量，并与合同图纸工程量清单项目及\n其工程量相比较，计量清单差异的增减变更项目及其变更工程量。\n( 3 )采用总价合同的工程，按变更指令和发包人颁发或确认的实际施工图纸与合\n\n278 第3篇工程计价\n同图纸相比较，差异部分的分部分项工程项目清单即为工程变更项目 ，应按合同约定的\n工程量计算规则及适用的国家及行业工程量计算标准的清单项目分类和工程量计算规则\n计算变更项目及其变更工程量。\n( 4 )由于工程变更引致的措施项目变化，应按发包人批准的承包人专为工程变更拟\n定的实施方案或实际发生内容，计算其因工程变更需要增加投入的施工管理人员、增加\n搭设的临时设施及其他增加的施工措施工程(工作)量;工程变更引致合同工期变化的，\n应依据发包人批准的工期延长或缩短的时间计算调整，作为计算变更工程价格的依据。',
+    memory: '要点：(1)工程变更引起工程量增减的，应按合同约定的工程量计算规则及适用的国家 | 多选题，逐一验证各选项。',
+    explanation: 'A错，一般拥有较可靠定额标准的企业，定额估价法应用较为广泛；B错，匡算估价法适合 工程量不大、所占费用比例较小的分项工程；D错，匡算估价法，估价师的实际经验直接决定了估价的准 确程度。所以本题选择CE。'
+  },
+  {
+    type: 'multi',
+    question: '下列国际工程中，投标人报价时宜采用高价策略的是（ ）。',
+    options: ["施工条件好的工程", "竞争对手多的房屋建筑工程", "工期要求急的地下开挖工程", "支付条件好的工程"],
+    answer: [2, 3, 0],
+    page: 'p.276-380',
+    knowledge: '(1)施工条件好的工程;\n(2 )工作简单、工程量大且一般公司都可以做的工程;\n( 3 )本公司目前急于打入某一市场、某一地区，或在该地区面临现有工程结束而\n机械设备等元工地转移时;\n(4 )本公司在附近有工程，而本项目又可利用该工地的设备、劳务，或有条件短\n期内突击完成的工程;\n( 5 )竞争对手多，竞争激烈的工程;\n( 6 )非急需工程;\n(7)支付条件好的工程。',
+    memory: '要点：(1)施工条件好的工程; | 多选题，逐一验证各选项。',
+    explanation: '报价可高一些的工程： （1）施工条件差的工程; （2）专业要求高的技术密集型工程,而本公司在这方面有专长，声望也较高; （3）总价低的小型工程以及自己不愿做、又不方便不投标的工程; （4）特殊的工程,如港口码头、地下开挖工程等; （5）工期要求急的工程; （6）竞争对手少的工程; 第二二十十章 工程计计价价数数字字化化与智智能能化化'
+  },
+  {
+    type: 'single',
+    question: '关于BIM在工程计价中的应用表述中，不正确的是 （ ）。',
+    options: ["BIM技术的核心应用场景即为工程算量", "BIM具有不可视化、协调性、模拟性、优化性和精确性等特征", "BIM应用效果评价中，对于工程质量的影响，一般可采用定性评价的方法", "BIM应用效果评价中，对于成本和工期的影响，一般可采用定量评价的方法"],
+    answer: [1],
+    page: 'p.276-380',
+    knowledge: '20.1.1 BIM 概述\n1. 定义\n建筑信息模型 (BIM) 是在计算机辅助设计 (CAD) 等技术基础上发展起来的多维\n模型信息集成技术，是在建设工程及设施全生命周期内，对其物理特征和功能特性进行\n数字化表达，并依此设计、施工、运营的过程和结果的总称。\nBIM 技术是一种应用于工程设计、建造、管理的数据化工具，通过对建筑数据化、\n信息化模型的整合，在项目策划、实施和运营维护的全生命周期内提供一个高效的协作\n平台。 这不仅使建造师能够准确理解和高效处理各类建筑信息，还为项目相关方提供了\n有效的协作基础，在提高生产效率、节约成本和缩短工期方面发挥重要作用。\nBIM 已经从最初的二维绘图工具发展为多维信息集成系统，除了传统的几何建模\n(2D/3D BIM )，还能关联项目全生命周期中的多个关键要素。 4D BIM 将 3D 模型与进\n度数据整合，实现进度管理 5D BIM 在此基础上整合成本数据，实现成本控制和优化。\n随着 BIM 技术的扩展， 6D BIM 引入可持续性维度， 7D BIM 整合设施管理维度， 8D\nBIM则进一步整合健康与安全维度。\n根据《建筑信息模型存储标准)) GB/T 51447-2021, BIM 的数据模型架构包括 4\n个概念层:核心层、共享层、专业领域层和资源层。 每个数据应确切地指定到某一个概\n念层上，各层数据的引用应符合由上层向下层引用的要求。\n相关标准: {建筑信息模型应用统一标准)) GB/T 51212-2016、《建筑信息模型\n施工应用标准~ GB/T 51235-2017、《建筑信息模型分类和编码标准~ GB/T 51269-\n2017、《建筑信息模型设计交付标准~ GB!T 51301-2018、《建筑信息模型存储标准》\nGB!T 51447-2021 以及《建筑信息模型工程造价管理应用标准~ T/CECS 1138-2022...',
+    memory: '选B，注意："BIM具有不可视化、协调性、模拟性、优化性和精确性等特征" | 要点：建筑信息模型 (BIM) 是在计算机辅助设计 (CAD) 等技术基础上发展起来的多维',
+    explanation: 'BIM具有可视化、协调性、模拟性、优化性和精确性等特征。故本题选B。'
+  },
+  {
+    type: 'single',
+    question: '人工智能包含四个核心要素，分别是（ ）。',
+    options: ["知识、信息、算法和算力", "知识、信息、模型和算力", "知识、数据、算法和算力", "知识、数据、模型和算力"],
+    answer: [2],
+    page: 'p.276-380',
+    knowledge: '20.2.1 人工智能概述\n1. 定义\n人工智能 C Artificial Intelligence, AI) 是一种模拟和实现人类智能的技术，通过分\n析和处理大量的数据，自动学习和优化模型，实现复杂的任务和决策。 人工智能包括各\n种技术和方法，如机器学习、深度学习、自然语言处理和计算机视觉等。\n人工智能包含四个核心要素:知识、数据、算法和算力。 其中，知识是人工智能\n之源，数据是人工智能之基，算法是人工智能之魂，算力是人工智能之力。\n2. 分类\n人工智能的概念很宽，种类也很多。 国际上通常按其智力水平，将人工智能分为\n三大类:弱人工智能、 强人工智能和超人工智能。 这三大类也可以看成是人工智能发展\n的三个阶段。 弱人工智能只能在限定领域解决特定问题，如图像识别、无人驾驶等。 强\n人工智能可以在通用领域胜任人类所有工作，而当前技术水平还未实现创造强人工智\n能。 超人工智能远超人类智慧，具备复杂的语言表达、 抽象思维能力和科学创新能力\n等，是人工智能发展的终极阶段。\n3. 标准化体系\n为了系统性地指导和推动人工智能产业的健康发展，我国先后出台了《国家新一代\n人工智能标准体系建设指南 C 2020 版 HC 国标委联 ( 2020 J 35 号)和 《国家人工智能\nJ\n产业综合标准化体系建设指南 C 2024 版 HC 工信部联科 (2024 113 号)，旨在通过标\n准化手段促进人工智能技术的创新应用与产业生态的繁荣。\n根据《国家人工智能产业综合标准化体系建设指南 C 2024 版 HC 工信部联科\n( 2024 J 113 号)，人工智能产业链包括基础层、框架层、 模型层、应用层等 4个部分。\n其中，基础层主要包括算力、算法和数据，框架层主要指用于模型开发的深度学习框架\n和工具，模型层主要指大模型等技术和产品 应用层主要指人工智能技术在行业场景的\n应用。\n人工智能标准体系结...',
+    memory: '要点：人工智能 C Artificial Intelligence, AI) 是一种模拟和实现人类智能的技术，通过分',
+    explanation: 'C选项正确。人工智能包含四个核心要素：知识、数据、算法和算力。其中，知识是人工智 能之源，数据是人工智能之基，算法是人工智能之魂，算力是人工智能之力。'
+  }
+];
+
+
+let currentIndex = 0;
+let score = 0;
+let revealed = false;
+let userAnswers = new Array(questions.length).fill(null);
+let feedbackList = [];
+const optLabels = 'ABCDEFGHIJ'.split('');
+
+function init() {
+  const jumpSel = document.getElementById('jumpSelect');
+  questions.forEach((_, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = `第 ${i + 1} 题`;
+    jumpSel.appendChild(opt);
+  });
+  jumpSel.addEventListener('change', () => { currentIndex = parseInt(jumpSel.value); renderQuestion(); });
+  document.getElementById('totalNum').textContent = questions.length;
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[currentIndex];
+  const card = document.getElementById('questionCard');
+  const finish = document.getElementById('finishCard');
+  card.style.display = '';
+  finish.classList.remove('show');
+
+  document.getElementById('qBadge').textContent = q.type === 'single' ? '单选题' : '多选题';
+  document.getElementById('qBadge').className = 'q-badge ' + (q.type === 'single' ? 'single' : 'multi');
+  document.getElementById('qNumber').textContent = `第 ${currentIndex + 1} 题（共 ${questions.length} 题）`;
+  document.getElementById('qText').textContent = q.question;
+  document.getElementById('qScoreText').textContent = q.type === 'single' ? '1分' : '2分';
+  document.getElementById('currentNum').textContent = currentIndex + 1;
+  document.getElementById('progressBar').style.width = ((currentIndex + 1) / questions.length * 100) + '%';
+  document.getElementById('jumpSelect').value = currentIndex;
+
+  const container = document.getElementById('optionsContainer');
+  container.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const div = document.createElement('div');
+    div.className = 'option';
+    div.innerHTML = `<div class="opt-label">${optLabels[i]}</div><div class="opt-text">${opt}</div><div class="opt-icon"></div>`;
+    div.addEventListener('click', () => toggleOption(i, div));
+    container.appendChild(div);
+  });
+
+  const exp = document.getElementById('explanation');
+  exp.classList.remove('show');
+  document.getElementById('confirmBtn').style.display = '';
+  document.getElementById('feedbackBtn').style.display = 'none';
+
+  if (userAnswers[currentIndex] !== null) {
+    revealed = true;
+    showResult(false);
+  } else {
+    revealed = false;
+    document.getElementById('confirmBtn').disabled = false;
+  }
+}
+
+function toggleOption(index, div) {
+  if (revealed) return;
+  const q = questions[currentIndex];
+  if (q.type === 'single') {
+    document.querySelectorAll('.option').forEach(el => el.classList.remove('selected'));
+    div.classList.add('selected');
+    userAnswers[currentIndex] = [index];
+  } else {
+    div.classList.toggle('selected');
+    const selected = [];
+    document.querySelectorAll('.option').forEach((el, i) => { if (el.classList.contains('selected')) selected.push(i); });
+    userAnswers[currentIndex] = selected.length > 0 ? selected : null;
+  }
+  document.getElementById('confirmBtn').disabled = !userAnswers[currentIndex] || userAnswers[currentIndex].length === 0;
+}
+
+function confirmAnswer() {
+  if (revealed) {
+    const allDone = userAnswers.every(a => a !== null);
+    if (allDone) {
+      showFinish();
+    } else {
+      nextQuestion();
+    }
+    return;
+  }
+  if (!userAnswers[currentIndex]) return;
+  revealed = true;
+  showResult(true);
+}
+
+function showResult(isConfirm) {
+  const q = questions[currentIndex];
+  const userAns = userAnswers[currentIndex].slice().sort();
+  const correctAns = q.answer.slice().sort();
+  const isCorrect = userAns.length === correctAns.length && userAns.every((v, i) => v === correctAns[i]);
+
+  if (isConfirm) {
+    if (isCorrect) {
+      score += q.type === 'single' ? 1 : 2;
+    } else if (q.type === 'multi' && userAns.length > 0) {
+      const wrongChoices = userAns.filter(a => !correctAns.includes(a));
+      if (wrongChoices.length === 0) {
+        const correctChosen = userAns.filter(a => correctAns.includes(a));
+        score += Math.round(correctChosen.length * 0.5 * 10) / 10;
+      }
+    }
+    document.getElementById('scoreDisplay').textContent = score;
+  }
+
+  document.querySelectorAll('.option').forEach((el, i) => {
+    el.classList.add('disabled');
+    if (correctAns.includes(i)) {
+      if (userAns.includes(i)) {
+        el.classList.add('correct');
+        el.querySelector('.opt-icon').textContent = '\u2713';
+      } else {
+        el.classList.add('reveal-correct');
+        el.querySelector('.opt-icon').textContent = '\u2713';
+      }
+    } else if (userAns.includes(i)) {
+      el.classList.add('wrong');
+      el.querySelector('.opt-icon').textContent = '\u2717';
+    }
+  });
+
+  const exp = document.getElementById('explanation');
+  if (isCorrect) {
+    const pts = q.type === 'single' ? 1 : 2;
+    document.getElementById('expAnswer').innerHTML = '<span style="color:#38a169">\u2713 \u56de\u7b54\u6b63\u786e\uff01+' + pts + '\u5206</span>';
+  } else {
+    let partialScore = 0;
+    if (q.type === 'multi' && userAns.length > 0) {
+      const wrongChoices = userAns.filter(a => !correctAns.includes(a));
+      if (wrongChoices.length === 0) {
+        const correctChosen = userAns.filter(a => correctAns.includes(a));
+        partialScore = Math.round(correctChosen.length * 0.5 * 10) / 10;
+      }
+    }
+    const extra = partialScore > 0 ? '\uff08\u90e8\u5206\u6b63\u786e +' + partialScore + '\u5206\uff09' : '';
+    document.getElementById('expAnswer').innerHTML = '<span style="color:#e53e3e">\u2717 \u56de\u7b54\u9519\u8bef' + extra + '\u3002\u6b63\u786e\u7b54\u6848\uff1a' + correctAns.map(a => optLabels[a]).join('') + '</span>';
+  }
+  document.getElementById('expKnowledge').innerHTML = '<div class="kp-title">\ud83d\udcd6 \u77e5\u8bc6\u70b9\uff08' + q.page + '\uff09</div>' + q.knowledge;
+  document.getElementById('expMemory').innerHTML = '<div class="mm-title">\ud83d\udca1 \u8bb0\u5fc6\u6280\u5de7</div>' + q.memory;
+  document.getElementById('expExplanation').innerHTML = '<div class="ee-title">\ud83d\udcdd \u9898\u5e93\u89e3\u6790</div>' + q.explanation;
+  exp.classList.add('show');
+  document.getElementById('confirmBtn').textContent = '\u4e0b\u4e00\u9898 \u25b6';
+  document.getElementById('confirmBtn').style.display = '';
+  document.getElementById('feedbackBtn').style.display = '';
+
+  if (isConfirm) {
+    const allDone = userAnswers.every(a => a !== null);
+    if (allDone) {
+      document.getElementById('confirmBtn').textContent = '\u67e5\u770b\u7ed3\u679c \ud83c\udf89';
+    }
+  }
+}
+
+function nextQuestion() {
+  if (currentIndex < questions.length - 1) {
+    currentIndex++;
+    renderQuestion();
+  }
+}
+
+function showFinish() {
+  document.getElementById('questionCard').style.display = 'none';
+  const fc = document.getElementById('finishCard');
+  fc.classList.add('show');
+  const total = questions.reduce((s, q) => s + (q.type === 'single' ? 1 : 2), 0);
+  const wrong = [];
+  questions.forEach((q, i) => {
+    if (userAnswers[i] === null) return;
+    const u = userAnswers[i].slice().sort();
+    const c = q.answer.slice().sort();
+    if (!(u.length === c.length && u.every((v, j) => v === c[j]))) wrong.push(i + 1);
+  });
+  document.getElementById('finalScore').textContent = score + ' / ' + total;
+  document.getElementById('finalDetail').textContent = '\u5171' + questions.length + '\u9898\uff0c\u7b54\u5bf9' + (questions.length - wrong.length) + '\u9898\uff0c\u7b54\u9519' + wrong.length + '\u9898';
+  document.getElementById('reviewBtn').style.display = wrong.length > 0 ? '' : 'none';
+}
+
+function resetQuiz() {
+  currentIndex = 0;
+  score = 0;
+  revealed = false;
+  userAnswers = new Array(questions.length).fill(null);
+  feedbackList = [];
+  document.getElementById('scoreDisplay').textContent = '0';
+  renderQuestion();
+}
+
+function openReview() {
+  const list = document.getElementById('reviewList');
+  list.innerHTML = '';
+  let hasWrong = false;
+  questions.forEach((q, i) => {
+    if (userAnswers[i] === null) return;
+    const u = userAnswers[i].slice().sort();
+    const c = q.answer.slice().sort();
+    if (!(u.length === c.length && u.every((v, j) => v === c[j]))) {
+      hasWrong = true;
+      const div = document.createElement('div');
+      div.className = 'review-item';
+      div.innerHTML = '<div class="ri-q">' + (i + 1) + '. ' + q.question + '</div>'
+        + '<div class="ri-row ri-user">\u4f60\u7684\u7b54\u6848\uff1a' + u.map(a => optLabels[a]).join('') + '</div>'
+        + '<div class="ri-row ri-correct">\u6b63\u786e\u7b54\u6848\uff1a' + c.map(a => optLabels[a]).join('') + '</div>'
+        + '<div class="ri-kp">\ud83d\udcd6 ' + q.knowledge.substring(0, 80) + '... (' + q.page + ')<br>\ud83d\udca1 ' + q.memory.substring(0, 80) + '...</div>';
+      div.style.cursor = 'pointer';
+      div.addEventListener('click', () => { closeReview(); currentIndex = i; renderQuestion(); });
+      list.appendChild(div);
+    }
+  });
+  if (!hasWrong) list.innerHTML = '<div class="review-empty">\ud83c\udf89 \u5168\u90e8\u6b63\u786e\uff0c\u6ca1\u6709\u9519\u9898\uff01</div>';
+  document.getElementById('reviewModal').classList.add('show');
+}
+function closeReview() { document.getElementById('reviewModal').classList.remove('show'); }
+
+function openFeedback() {
+  document.getElementById('feedbackText').value = '';
+  document.getElementById('feedbackModal').classList.add('show');
+}
+function closeFeedback() { document.getElementById('feedbackModal').classList.remove('show'); }
+function submitFeedback() {
+  const text = document.getElementById('feedbackText').value.trim();
+  if (!text) return;
+  feedbackList.push({ qIndex: currentIndex, question: questions[currentIndex].question, content: text });
+  closeFeedback();
+}
+
+function openFeedbackSummary() {
+  const list = document.getElementById('feedbackSummaryList');
+  list.innerHTML = '';
+  feedbackList.forEach(fb => {
+    const div = document.createElement('div');
+    div.className = 'fb-item';
+    div.innerHTML = '<div class="fb-q">\u7b2c' + (fb.qIndex + 1) + '\u9898\uff1a' + fb.question + '</div><div class="fb-content">' + fb.content + '</div>';
+    list.appendChild(div);
+  });
+  document.getElementById('feedbackSummaryModal').classList.add('show');
+}
+function closeFeedbackSummary() { document.getElementById('feedbackSummaryModal').classList.remove('show'); }
+
+init();
+
+</script>
+</body>
+</html>

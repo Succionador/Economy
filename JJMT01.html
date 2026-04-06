@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JJMT01 · 工程经济（上）</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  min-height: 100vh;
+  color: #2d3748;
+}
+.container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px 16px;
+}
+.top-bar {
+  background: rgba(255,255,255,0.95);
+  border-radius: 16px;
+  padding: 20px 24px;
+  margin-bottom: 16px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+  backdrop-filter: blur(10px);
+}
+.top-bar h1 {
+  font-size: 18px;
+  color: #4a5568;
+  margin-bottom: 14px;
+  font-weight: 600;
+}
+.stats-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.progress-info { flex: 1; min-width: 200px; }
+.progress-text { font-size: 14px; color: #718096; margin-bottom: 6px; }
+.progress-text span { font-weight: 700; color: #5a67d8; }
+.progress-bar-bg {
+  width: 100%; height: 8px; background: #e2e8f0;
+  border-radius: 4px; overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #667eea, #764ba2);
+  border-radius: 4px; transition: width 0.5s ease; width: 0%;
+}
+.score-box {
+  display: flex; align-items: center; gap: 6px;
+  background: linear-gradient(135deg, #f6ad55, #ed8936);
+  color: white; padding: 8px 18px; border-radius: 10px;
+  font-size: 16px; font-weight: 700; white-space: nowrap;
+}
+.score-box .label { font-weight: 400; font-size: 13px; opacity: 0.9; }
+.jump-select {
+  padding: 8px 12px; border: 2px solid #e2e8f0; border-radius: 10px;
+  font-size: 14px; color: #4a5568; background: #f7fafc;
+  cursor: pointer; outline: none; transition: border-color 0.2s;
+}
+.jump-select:focus { border-color: #667eea; }
+.question-card {
+  background: rgba(255,255,255,0.97); border-radius: 16px;
+  padding: 28px 28px 24px; box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+  transition: all 0.3s ease;
+}
+.q-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.q-badge {
+  display: inline-block; padding: 3px 12px; border-radius: 6px;
+  font-size: 12px; font-weight: 600; color: white;
+}
+.q-badge.single { background: linear-gradient(135deg, #48bb78, #38a169); }
+.q-badge.multi { background: linear-gradient(135deg, #4299e1, #3182ce); }
+.q-score { font-size: 12px; color: #a0aec0; }
+.q-number { font-size: 15px; font-weight: 700; color: #4a5568; margin-bottom: 14px; }
+.q-text { font-size: 16px; line-height: 1.75; color: #2d3748; margin-bottom: 20px; }
+.options { display: flex; flex-direction: column; gap: 10px; }
+.option {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 14px 16px; border: 2px solid #e2e8f0; border-radius: 12px;
+  cursor: pointer; transition: all 0.2s ease; user-select: none;
+}
+.option:hover { border-color: #a3bffa; background: #f7faff; }
+.option.selected { border-color: #5a67d8; background: #ebf4ff; }
+.option.correct { border-color: #48bb78; background: #f0fff4; }
+.option.wrong { border-color: #fc8181; background: #fff5f5; }
+.option.reveal-correct { border-color: #48bb78; background: #f0fff4; }
+.option.disabled { pointer-events: none; }
+.opt-label {
+  flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; border: 2px solid #cbd5e0;
+  color: #718096; transition: all 0.2s;
+}
+.option.selected .opt-label { background: #5a67d8; color: white; border-color: #5a67d8; }
+.option.correct .opt-label { background: #48bb78; color: white; border-color: #48bb78; }
+.option.wrong .opt-label { background: #fc8181; color: white; border-color: #fc8181; }
+.option.reveal-correct .opt-label { background: #48bb78; color: white; border-color: #48bb78; }
+.opt-text { font-size: 15px; line-height: 1.6; padding-top: 2px; color: #4a5568; }
+.opt-icon {
+  flex-shrink: 0; width: 22px; height: 22px; border-radius: 4px;
+  display: none; align-items: center; justify-content: center;
+  font-size: 14px; color: white; margin-left: auto;
+}
+.option.correct .opt-icon { display: flex; background: #48bb78; }
+.option.wrong .opt-icon { display: flex; background: #fc8181; }
+.explanation {
+  margin-top: 20px; padding: 18px 20px; border-radius: 12px;
+  background: #f7fafc; border-left: 4px solid #5a67d8;
+  display: none; animation: fadeIn 0.3s ease;
+}
+.explanation.show { display: block; }
+.explanation .exp-title { font-size: 14px; font-weight: 700; color: #5a67d8; margin-bottom: 8px; }
+.explanation .exp-answer { font-size: 15px; color: #2d3748; margin-bottom: 6px; }
+.explanation .exp-answer span { font-weight: 700; }
+.explanation .exp-score { font-size: 14px; color: #718096; }
+.explanation .exp-knowledge {
+  font-size: 14px; color: #553c9a; margin-top: 10px; line-height: 1.7;
+  padding: 10px 14px; background: #faf5ff; border-radius: 8px; border-left: 3px solid #9f7aea;
+}
+.explanation .exp-knowledge .kp-title { font-weight: 700; color: #6b46c1; }
+.explanation .exp-memory {
+  font-size: 14px; color: #975a16; margin-top: 10px; line-height: 1.7;
+  padding: 10px 14px; background: #fffff0; border-radius: 8px; border-left: 3px solid #ecc94b;
+}
+.explanation .exp-memory .mm-title { font-weight: 700; color: #975a16; }
+.explanation .exp-explanation {
+  font-size: 14px; color: #2c5282; margin-top: 10px; line-height: 1.7;
+  padding: 10px 14px; background: #ebf8ff; border-radius: 8px; border-left: 3px solid #4299e1;
+}
+.explanation .exp-explanation .ee-title { font-weight: 700; color: #2b6cb0; }
+.btn-area { display: flex; gap: 12px; margin-top: 24px; justify-content: flex-end; }
+.btn {
+  padding: 12px 32px; border: none; border-radius: 12px;
+  font-size: 15px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+}
+.btn-primary {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white; box-shadow: 0 4px 14px rgba(102, 126, 234, 0.4);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn-secondary { background: #fff; color: #e53e3e; border: 2px solid #fed7d7; }
+.btn-secondary:hover { background: #fff5f5; border-color: #fc8181; }
+.btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+.finish-card {
+  background: rgba(255,255,255,0.97); border-radius: 16px;
+  padding: 48px 32px; box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+  text-align: center; display: none;
+}
+.finish-card.show { display: block; }
+.finish-card .trophy { font-size: 64px; margin-bottom: 16px; }
+.finish-card h2 { font-size: 24px; color: #2d3748; margin-bottom: 8px; }
+.finish-card .final-score { font-size: 48px; font-weight: 800; color: #5a67d8; margin: 16px 0; }
+.finish-card .final-detail { font-size: 14px; color: #718096; margin-bottom: 24px; line-height: 1.8; }
+.finish-card .btn { margin: 0 auto; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.modal-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+  z-index: 100; align-items: center; justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: white; border-radius: 16px; padding: 32px;
+  width: 90%; max-width: 460px; box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  animation: fadeIn 0.25s ease;
+}
+.modal h3 { font-size: 18px; color: #2d3748; margin-bottom: 16px; }
+.modal textarea {
+  width: 100%; height: 120px; border: 2px solid #e2e8f0; border-radius: 10px;
+  padding: 12px; font-size: 14px; resize: vertical; outline: none; font-family: inherit;
+}
+.modal textarea:focus { border-color: #667eea; }
+.modal-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+.modal-btns .btn { padding: 10px 24px; font-size: 14px; }
+.review-modal {
+  background: white; border-radius: 16px; padding: 0;
+  width: 92%; max-width: 600px; max-height: 80vh;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  animation: fadeIn 0.25s ease; display: flex; flex-direction: column; overflow: hidden;
+}
+.review-modal .review-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 24px; border-bottom: 1px solid #e2e8f0; flex-shrink: 0;
+}
+.review-modal .review-header h3 { margin-bottom: 0; font-size: 18px; color: #e53e3e; }
+.review-modal .review-close {
+  width: 32px; height: 32px; border: none; background: #f7fafc;
+  border-radius: 50%; font-size: 18px; cursor: pointer; color: #718096;
+  display: flex; align-items: center; justify-content: center;
+}
+.review-modal .review-close:hover { background: #edf2f7; }
+.review-modal .review-list { padding: 16px 24px 24px; overflow-y: auto; flex: 1; }
+.review-item {
+  background: #fff5f5; border: 1px solid #fed7d7; border-radius: 12px;
+  padding: 16px; margin-bottom: 12px;
+}
+.review-item:last-child { margin-bottom: 0; }
+.review-item .ri-q { font-size: 14px; font-weight: 600; color: #2d3748; margin-bottom: 8px; line-height: 1.6; }
+.review-item .ri-row { font-size: 13px; margin-bottom: 4px; line-height: 1.5; }
+.review-item .ri-user { color: #e53e3e; }
+.review-item .ri-correct { color: #38a169; }
+.review-item .ri-kp {
+  font-size: 12px; color: #718096; margin-top: 8px; padding-top: 8px;
+  border-top: 1px dashed #fed7d7; line-height: 1.6;
+}
+.review-empty { text-align: center; padding: 40px 20px; color: #38a169; font-size: 18px; }
+.fb-item {
+  background: #fffff0; border: 1px solid #fefcbf; border-radius: 12px;
+  padding: 16px; margin-bottom: 12px;
+}
+.fb-item:last-child { margin-bottom: 0; }
+.fb-item .fb-q { font-size: 14px; font-weight: 600; color: #2d3748; margin-bottom: 8px; line-height: 1.6; }
+.fb-item .fb-content {
+  font-size: 13px; color: #c05621; background: rgba(237, 137, 54, 0.08);
+  padding: 10px 14px; border-radius: 8px; line-height: 1.6;
+}
+
+
+.pw-overlay{position:fixed;inset:0;background:linear-gradient(135deg,#667eea,#764ba2);z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;}
+.pw-box{background:#fff;border-radius:20px;padding:40px 48px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.3);max-width:360px;width:90%;}
+.pw-box h2{font-size:22px;color:#4a5568;margin-bottom:8px;}
+.pw-box p{font-size:14px;color:#a0aec0;margin-bottom:24px;}
+.pw-box input{width:100%;padding:14px 20px;border:2px solid #e2e8f0;border-radius:12px;font-size:20px;text-align:center;letter-spacing:8px;outline:none;transition:border-color 0.2s;}
+.pw-box input:focus{border-color:#667eea;}
+.pw-box button{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin-top:16px;transition:transform 0.2s;}
+.pw-box button:hover{transform:translateY(-1px);}
+.pw-err{color:#e53e3e;font-size:13px;margin-top:12px;min-height:20px;}
+</style>
+</head>
+
+<body>
+<div class="pw-overlay" id="pwOverlay">
+  <div class="pw-box">
+    <h2>🔒 请输入访问密码</h2>
+    <p>建设工程经济 · 交互题库</p>
+    <input type="password" id="pwInput" maxlength="4" placeholder="····" autocomplete="off">
+    <button onclick="tryPw()">进 入</button>
+    <div class="pw-err" id="pwErr"></div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="top-bar">
+    <h1>📚 第1-3讲 · 工程经济（上）</h1>
+    <div class="stats-row">
+      <div class="progress-info">
+        <div class="progress-text">做题进度：<span id="currentNum">1</span> / <span id="totalNum">0</span></div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBar"></div></div>
+      </div>
+      <div class="score-box"><span class="label">得分</span><span id="scoreDisplay">0</span></div>
+      <select class="jump-select" id="jumpSelect" title="跳转到指定题目"></select>
+    </div>
+  </div>
+
+  <div class="question-card" id="questionCard">
+    <div class="q-header">
+      <span class="q-badge" id="qBadge">单选题</span>
+      <span class="q-score" id="qScoreText"></span>
+    </div>
+    <div class="q-number" id="qNumber"></div>
+    <div class="q-text" id="qText"></div>
+    <div class="options" id="optionsContainer"></div>
+    <div class="explanation" id="explanation">
+      <div class="exp-title">📝 解析</div>
+      <div class="exp-answer" id="expAnswer"></div>
+      <div class="exp-knowledge" id="expKnowledge"></div>
+      <div class="exp-memory" id="expMemory"></div>
+      <div class="exp-explanation" id="expExplanation"></div>
+    </div>
+    <div class="btn-area">
+      <button class="btn btn-secondary" id="feedbackBtn" style="display:none" onclick="openFeedback()">⚠️ 题目/答案反馈</button>
+      <button class="btn btn-primary" id="confirmBtn" onclick="confirmAnswer()">确定</button>
+    </div>
+  </div>
+
+  <div class="finish-card" id="finishCard">
+    <div class="trophy">🎉</div>
+    <h2>练习完成！</h2>
+    <div class="final-score" id="finalScore">0</div>
+    <div class="final-detail" id="finalDetail"></div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn btn-secondary" id="reviewBtn" onclick="openReview()" style="margin:0">❌ 查看错题</button>
+      <button class="btn btn-secondary" id="feedbackSummaryBtn" onclick="openFeedbackSummary()" style="margin:0;display:none">⚠️ 反馈汇总</button>
+      <button class="btn btn-primary" onclick="resetQuiz()" style="margin:0">🔄 重新做题</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="feedbackModal">
+  <div class="modal">
+    <h3>⚠️ 题目/答案反馈</h3>
+    <p style="font-size:14px;color:#718096;margin-bottom:12px;">请描述您认为有误的题目或答案，我们会尽快核实修正。</p>
+    <textarea id="feedbackText" placeholder="请输入您发现的问题..."></textarea>
+    <div class="modal-btns">
+      <button class="btn btn-secondary" onclick="closeFeedback()">取消</button>
+      <button class="btn btn-primary" onclick="submitFeedback()">提交</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="reviewModal">
+  <div class="review-modal">
+    <div class="review-header">
+      <h3>❌ 错题汇总</h3>
+      <button class="review-close" onclick="closeReview()">✕</button>
+    </div>
+    <div class="review-list" id="reviewList"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="feedbackSummaryModal">
+  <div class="review-modal">
+    <div class="review-header">
+      <h3>⚠️ 反馈汇总</h3>
+      <button class="review-close" onclick="closeFeedbackSummary()">✕</button>
+    </div>
+    <div class="review-list" id="feedbackSummaryList"></div>
+  </div>
+</div>
+
+<script>
+
+function tryPw(){var i=document.getElementById('pwInput');if(i.value==='1111'){document.getElementById('pwOverlay').style.display='none';}else{document.getElementById('pwErr').textContent='密码错误，请重试';i.value='';i.focus();}}
+document.getElementById('pwInput').addEventListener('keydown',function(e){if(e.key==='Enter')tryPw();});
+document.getElementById('pwInput').focus();
+
+const questions = [
+  {
+    type: 'single',
+    question: '关于影响利率高低因素的说法，错误的是（ ）。',
+    options: ["社会平均利润率的高低直接影响利率的高低，是利率的最低界限", "通常借贷资本供过于求时，利率会呈下降趋势", "通货膨胀会对利率高低产生直接影响", "借出资本的风险越高其利率可能越高"],
+    answer: [0],
+    page: 'p.3-4',
+    knowledge: '1.1.1 利息与利率\n1. 利息的含义\n在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所\n获资金数额的部分，称为利息，是债务人按照约定的利率、计息周期和付息方式支付给\n债权人的报酬，不包括因建立债权债务关系而由债务人支付的评估费、保险费等费用，\n也不包括债权人为实现债权而产生的诉讼费、保全费、执行费等费用。 债务人最初从债\n权人所获资金数额为本金。 用公式表示为:\nI=F-P ( 1.1-1)\n式中 I一一利息;\nF一一债务人支付给债权人的资金总额，即还本付息总额;\nP一一债务人最初从债权人所获资金数额，即本金。\n资金债权债务关系中，本金、利息及资金流动关系如图1.1-1 所示。\n\n2 第1 篇 工 程经济\n2. 利息的本质\n表象上看，利息是债务人偿还资金或兑付债券时支付的资金总额超过其借款或发\n行债券所获资金的数额。 从本质上看，利息是对资金供给方(债权人)放弃一定时期资\n金使用权的补偿，即对资金供给方(债权人)丧失该时期利用资金消费、生产或投资\n权利的补偿，是资金供给者的报酬(收益)，同时也是资金需求者使用资金的代价(成\n本)。 在债权债务关系中，资金需求者不仅要支付利息，到期还需要偿还本金，因此，\n利息最终只能来源于资金发挥运营职能而产生的增值。\n本金P 本金P\n本金P\n本金P+利息I\n3. 利息对经济活动的影响\n利息在市场经济运行中会影响有关主体的行为。\n(1)影响企业行为\n利息作为资金使用成本，本质来源于企业创造的利润，因此企业必须合理利用资\n金，减少资金占用，提高资金周转效率;同时，利息水平与企业生产经营利润水平比\n较，会直接影响企业资金筹措决策。\n( 2 )影响居民资产选择行为\n居民拥有的资金，可用于消费、储蓄或投资，利息收入的高低，是居民资金使用\n方式决策的重要依据，从而影响其资产使用行为。\n( 3 )影响政府行为\n由于利息对企业和居...',
+    memory: '选A，注意："社会平均利润率的高低直接影响利率的高低，是利率的最低界限" | 要点：在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所',
+    explanation: '社会平均利润率的高低直接影响利率的高低，是利率的最“高”界限。'
+  },
+  {
+    type: 'single',
+    question: '下列对利息的表述中，错误的是（ ）。',
+    options: ["利息最终只能来源于资金发挥运营职能而产生的增值", "利息是对资金供给方放弃一定时期资金使用权的补偿，是资金供给者的成本", "利息水平与企业生产经营利润水平比较，会直接影响企业资金筹措决策Kimmy好帅", "政府作为宏观调控主体，可通过利息手段调节微观主体行为"],
+    answer: [1],
+    page: 'p.2-3',
+    knowledge: '1.1.1 利息与利率\n1. 利息的含义\n在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所\n获资金数额的部分，称为利息，是债务人按照约定的利率、计息周期和付息方式支付给\n债权人的报酬，不包括因建立债权债务关系而由债务人支付的评估费、保险费等费用，\n也不包括债权人为实现债权而产生的诉讼费、保全费、执行费等费用。 债务人最初从债\n权人所获资金数额为本金。 用公式表示为:\nI=F-P ( 1.1-1)\n式中 I一一利息;\nF一一债务人支付给债权人的资金总额，即还本付息总额;\nP一一债务人最初从债权人所获资金数额，即本金。\n资金债权债务关系中，本金、利息及资金流动关系如图1.1-1 所示。\n\n2 第1 篇 工 程经济\n2. 利息的本质\n表象上看，利息是债务人偿还资金或兑付债券时支付的资金总额超过其借款或发\n行债券所获资金的数额。 从本质上看，利息是对资金供给方(债权人)放弃一定时期资\n金使用权的补偿，即对资金供给方(债权人)丧失该时期利用资金消费、生产或投资\n权利的补偿，是资金供给者的报酬(收益)，同时也是资金需求者使用资金的代价(成\n本)。 在债权债务关系中，资金需求者不仅要支付利息，到期还需要偿还本金，因此，\n利息最终只能来源于资金发挥运营职能而产生的增值。\n本金P 本金P\n本金P\n本金P+利息I\n3. 利息对经济活动的影响\n利息在市场经济运行中会影响有关主体的行为。\n(1)影响企业行为\n利息作为资金使用成本，本质来源于企业创造的利润，因此企业必须合理利用资\n金，减少资金占用，提高资金周转效率;同时，利息水平与企业生产经营利润水平比\n较，会直接影响企业资金筹措决策。\n( 2 )影响居民资产选择行为\n居民拥有的资金，可用于消费、储蓄或投资，利息收入的高低，是居民资金使用\n方式决策的重要依据，从而影响其资产使用行为。\n( 3 )影响政府行为\n由于利息对企业和居...',
+    memory: '选B，注意："利息是对资金供给方放弃一定时期资金使用权的补偿，是资金供给者" | 要点：在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所',
+    explanation: '利息是对资金供给方（债权人）放弃一定时期资金使用权的补偿，是资金供给者的报酬 （收益），同时也是资金需求者使用资金的代价（成本）。'
+  },
+  {
+    type: 'single',
+    question: '考虑资金时间价值，两笔资金不能等值的情形有（ ）。',
+    options: ["金额相等，发生的相同时点", "金额不等，发生在不同时点", "金额不等，但分别发生在期初和期末", "金额相等，发生在不同时点"],
+    answer: [3],
+    page: 'p.9-10',
+    knowledge: '加的收益也是资金的时间价值。 因此，在工程经济中，应当考虑资金时间价值及其对各\n类经济活动的影响。\n1.3.1\n资金时间价值的影晌因素\n资金的时间价值来源于资金在生产运营中发挥作用带来的增值，产业政策、企业\n规模、劳动力素质、企业领导者管理水平、产品的市场竞争力等都是影响资金运用获利\n水平的因素，并进而影响资金时间价值大小。 从资金提供者角度，影响资金时间价值的\n因素有:\n(1)资金投入时机。 不同时机生产经营获利的可能性及水平高低不同，资金在不\n同时机使用的增值潜力不同，具有不同的时间价值。\n( 2 )资金投人时长。在单位时间的资金增值率一定的条件下，资金使用时间越长，\n则资金的时间价值越大;使用时间越短，则资金的时间价值越小。\n( 3 )投入资金数量。 在其他条件不变的情况下，投入运营的资金数量越多，资金\n的时间价值就越大;反之，资金的时间价值则越小。\n(4 )资金周转速度。在资金周转效率一定的情况下，资金周转越快，在一定的时\n间内等量资金的周转次数越多，资金的时间价值越大;反之，资金的时间价值越小。\n1.3.2\n资金等值计算\n由于资金具有时间价值，即使金额相同，因其发生在不同时间，则其价值就不相\n\n8 第才篇 工 程经济\n同。 反之，不同时点绝对数额不等的资金在时间价值的作用下却可能具有相等的价值。\n在经济活动中，资金的收付一般发生在不同时间， 如果直接使用不同时间(如资金前期\n投入时间和后期收回时间)预计或实际资金收付数额进行比较， 依据其结论作出的决策\n不够科学和严谨，因此，需要将预计或实际资金收付数额换算(也称折算)为某一预设\n时点(如果预计或实际资金收付刚好发生在这一预设时点则不需要换算)，这个过程就\n是资金等值计算。 经过换算以后，资金数额发生变化，但价值相等。\n才.现金流量图和现金流量表\n资金收付时间(也称发生时间)影响资金价值，需要对资金发生时间加以直观...',
+    memory: '要点：加的收益也是资金的时间价值。 因此，在工程经济中，应当考虑资金时间价值及其对各',
+    explanation: '金额相等，发生在不同时点时，资金肯定不会等值。所以本题选择D。'
+  },
+  {
+    type: 'multi',
+    question: '关于现金流量绘图规则的说法，正确的有（ ）。',
+    options: ["箭线长短要能适当体现各时点现金流量数值大小的差异", "箭线与时间轴的交点表示现金流量发生的时点", "横轴是时间轴，向右延伸表示时间的延续", "现金流量的性质对不同的人而言是相同的", "时间轴上的点通常表示该时间单位的起始时点"],
+    answer: [0, 1, 2],
+    page: 'p.7-9',
+    knowledge: '1.1.1 利息与利率\n1. 利息的含义\n在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所\n获资金数额的部分，称为利息，是债务人按照约定的利率、计息周期和付息方式支付给\n债权人的报酬，不包括因建立债权债务关系而由债务人支付的评估费、保险费等费用，\n也不包括债权人为实现债权而产生的诉讼费、保全费、执行费等费用。 债务人最初从债\n权人所获资金数额为本金。 用公式表示为:\nI=F-P ( 1.1-1)\n式中 I一一利息;\nF一一债务人支付给债权人的资金总额，即还本付息总额;\nP一一债务人最初从债权人所获资金数额，即本金。\n资金债权债务关系中，本金、利息及资金流动关系如图1.1-1 所示。\n\n2 第1 篇 工 程经济\n2. 利息的本质\n表象上看，利息是债务人偿还资金或兑付债券时支付的资金总额超过其借款或发\n行债券所获资金的数额。 从本质上看，利息是对资金供给方(债权人)放弃一定时期资\n金使用权的补偿，即对资金供给方(债权人)丧失该时期利用资金消费、生产或投资\n权利的补偿，是资金供给者的报酬(收益)，同时也是资金需求者使用资金的代价(成\n本)。 在债权债务关系中，资金需求者不仅要支付利息，到期还需要偿还本金，因此，\n利息最终只能来源于资金发挥运营职能而产生的增值。\n本金P 本金P\n本金P\n本金P+利息I\n3. 利息对经济活动的影响\n利息在市场经济运行中会影响有关主体的行为。\n(1)影响企业行为\n利息作为资金使用成本，本质来源于企业创造的利润，因此企业必须合理利用资\n金，减少资金占用，提高资金周转效率;同时，利息水平与企业生产经营利润水平比\n较，会直接影响企业资金筹措决策。\n( 2 )影响居民资产选择行为\n居民拥有的资金，可用于消费、储蓄或投资，利息收入的高低，是居民资金使用\n方式决策的重要依据，从而影响其资产使用行为。\n( 3 )影响政府行为\n由于利息对企业和居...',
+    memory: '要点：在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所 | 多选题，逐一验证各选项。',
+    explanation: 'D选项，现金流量的性质对不同的人而言是不同的；E选项，时间轴上的点通常表示该时间 单位末的时点。A、B、C选项表述均正确。'
+  },
+  {
+    type: 'single',
+    question: '某企业年初借款8500万元，年利率3.5%，每年末支付利息，第五年末偿还全部本金，则第2年末累 计应支付的利息和为（ ）万元；',
+    options: ["1487.50", "595.00", "297.50", "9095.00"],
+    answer: [1],
+    page: 'p.3-4',
+    knowledge: '【例1.1-2】某项借款金额为 1000万元，年利率 4.8%，期限 5 年，借款期末一次偿\n还本息。 分别采用单利计息和复利计息计算各年应计利息额，并比较两种方法各年利息\n额的差异。\n(1)单利计息\n单利计息计算过程见表1.1-1。\n表 1.1-1 单利计息计算表 单位:万元\n军份 年初本利和 当年应计利息 Ìf-末本利和 年末还款金额\n2 1048.0000 1000.0000 X 4.8% X丁00% = 48.0000 1096.0000 O\n3 1096.0000 1000.0000X4.8%X100% = 48.0000 才144.0000 O\n5 才才92.0000 1000.0000X4.8%X100% = 48.0000 1240.0000 1240.0000\n注:计算式中 "100%" 表示按全年计算利息。\n( 2 )复利计息\n复利计息计算过程见表1.1-2。',
+    memory: '单利：仅本金计息，利息不生利。',
+    explanation: '本年每年末支付利息，因此本题是单利计息，各年年利息=8500×3.5%=297.50万元。第2年 累计利息和为：297.50×2=595.00万元。'
+  },
+  {
+    type: 'single',
+    question: '某公司以单利方式一次性借入资金2000万元，借款期限3年，年利率1.5%，期满一次还本付息，则 第三年末应偿还的本利和为（ ）万元。',
+    options: ["2030.00", "2091.36", "2090.00", "91.36"],
+    answer: [2],
+    page: 'p.3-4',
+    knowledge: '【例1.1-2】某项借款金额为 1000万元，年利率 4.8%，期限 5 年，借款期末一次偿\n还本息。 分别采用单利计息和复利计息计算各年应计利息额，并比较两种方法各年利息\n额的差异。\n(1)单利计息\n单利计息计算过程见表1.1-1。\n表 1.1-1 单利计息计算表 单位:万元\n军份 年初本利和 当年应计利息 Ìf-末本利和 年末还款金额\n2 1048.0000 1000.0000 X 4.8% X丁00% = 48.0000 1096.0000 O\n3 1096.0000 1000.0000X4.8%X100% = 48.0000 才144.0000 O\n5 才才92.0000 1000.0000X4.8%X100% = 48.0000 1240.0000 1240.0000\n注:计算式中 "100%" 表示按全年计算利息。\n( 2 )复利计息\n复利计息计算过程见表1.1-2。',
+    memory: '重点：【例1.1-2】某项借款金额为 1000万元，年利率 4.8%，期限 5 年，借款期末一次偿',
+    explanation: '2000×1.5%×3+2000=2090万元。'
+  },
+  {
+    type: 'single',
+    question: '某企业从金融机构借入资金2800万元，期限4年，年利率1.8%，按年复利计息，该企业第4年年末 还本付息的总额为（ ）万元。',
+    options: ["207.11", "3007.11", "3001.6", "201.6"],
+    answer: [1],
+    page: 'p.3-4',
+    knowledge: '【例1.1-2】某项借款金额为 1000万元，年利率 4.8%，期限 5 年，借款期末一次偿\n还本息。 分别采用单利计息和复利计息计算各年应计利息额，并比较两种方法各年利息\n额的差异。\n(1)单利计息\n单利计息计算过程见表1.1-1。\n表 1.1-1 单利计息计算表 单位:万元\n军份 年初本利和 当年应计利息 Ìf-末本利和 年末还款金额\n2 1048.0000 1000.0000 X 4.8% X丁00% = 48.0000 1096.0000 O\n3 1096.0000 1000.0000X4.8%X100% = 48.0000 才144.0000 O\n5 才才92.0000 1000.0000X4.8%X100% = 48.0000 1240.0000 1240.0000\n注:计算式中 "100%" 表示按全年计算利息。\n( 2 )复利计息\n复利计息计算过程见表1.1-2。',
+    memory: '重点：【例1.1-2】某项借款金额为 1000万元，年利率 4.8%，期限 5 年，借款期末一次偿',
+    explanation: '⚠️ 题库答案C=3001.6错误。F=2800×(1.018)^4=3007.11万元，正确答案B\nF=P×（1+i）n 2800×（1+1.8%）4=3007.11万元。'
+  },
+  {
+    type: 'single',
+    question: '年利率10%，按月度复利计息，则半年期实际利率为（ ）。',
+    options: ["10.47%", "5.11%", "5.00%Kimmy好帅", "10.00%"],
+    answer: [1],
+    page: 'p.3-4',
+    knowledge: '【例1.1-2】某项借款金额为 1000万元，年利率 4.8%，期限 5 年，借款期末一次偿\n还本息。 分别采用单利计息和复利计息计算各年应计利息额，并比较两种方法各年利息\n额的差异。\n(1)单利计息\n单利计息计算过程见表1.1-1。\n表 1.1-1 单利计息计算表 单位:万元\n军份 年初本利和 当年应计利息 Ìf-末本利和 年末还款金额\n2 1048.0000 1000.0000 X 4.8% X丁00% = 48.0000 1096.0000 O\n3 1096.0000 1000.0000X4.8%X100% = 48.0000 才144.0000 O\n5 才才92.0000 1000.0000X4.8%X100% = 48.0000 1240.0000 1240.0000\n注:计算式中 "100%" 表示按全年计算利息。\n( 2 )复利计息\n复利计息计算过程见表1.1-2。',
+    memory: '要点：【例1.1-2】某项借款金额为 1000万元，年利率 4.8%，期限 5 年，借款期末一次偿',
+    explanation: '（1+10%/12）6－1=5.11%。'
+  },
+  {
+    type: 'single',
+    question: '某施工企业向银行借款250万元，期限2年，年利率6%，半年复利计息一次，第二年还本付息，则 到期企业需支付给银行的利息为（ ）万元。',
+    options: ["30.00", "30.45", "30.90", "31.38"],
+    answer: [3],
+    page: 'p.3-4',
+    knowledge: '【例1.3-7】某企业从银行借入一笔资金，每半年复利计息一次，半年期利率 2%，\n从第 2 年开始，连续三年每年末等额偿还本息 100 万元，试计算该项借款的现值是\n多少?\n解:该项借款利率的时间单位(计息周期)为半年，资金收付周期为一年，不能直\n接用等值计算公式计算现值。\n(1)按收付周期实际利率计算现值\n收付周期为一年，现金流量图如图1.3-6 所示。\n年实际利率为 i = [ ( 1 + 2% )2- 1 ] X 100% = 4.04%\n结合等额支付系列现值计算公式和一次支付现值计算公式，可得到借款的现值为:\nP = A (P/A, 4.04%, 3) (P/F, 4.04%, 1)\n(1+4.04%)3- 1 1\n= 100X ‘×\n= 100 X 2.7730 X 0.9612 = 266.5408 万元\n( 2 )按计息周期计算现值\n利率时间单位(计息周期)为半年，需要按半年划分收付周期， 现金流量图如\n图1.3-7 所示。\n采用一次支付现值公式计算，可得到技资借款现值为:\nl00 100 100\n二 266.5307 万元\n从计算结果可见，两种方法计算的投资借款现值相近，细微差别是由等值计算系\n数差异造成的。\n特别应注意的是，按年划分收付周期时，借款偿还可视为第 2~4 期的等额支付\n系列(图1.3-6) ，能直接采用等额支付现值系数计算现值; 按半年划分收付周期后，\n原本为等额支付系列的现金流量不能按年金看待(图1.3-7) ，因为其不符合年金的\n定义。',
+    memory: '重点：【例1.3-7】某企业从银行借入一笔资金，每半年复利计息一次，半年期利率 2%，',
+    explanation: '250×（1+6%/2）4-250=31.38万元； 或用另一种方式计算，一年的实际利率=（1+6%/2）2-1=6.09%，则250×[1+6.09%]2-250=31.38万 元。'
+  },
+  {
+    type: 'multi',
+    question: '关于年有效利率的说法，正确的有（ ）。',
+    options: ["当每年计息周期数大于1时，名义利率大于年有效利率", "年有效利率比名义利率更能准确反映资金的时间价值", "名义利率一定，计息周期越短，年有效利率与名义利率差异越小", "名义利率为r，一年内计息m次，则计息周期利率为r×m", "当每年计息周期数等于1时，年有效利率等于名义利率"],
+    answer: [1, 4],
+    page: 'p.3-4',
+    knowledge: '从表1.2-1 可进一步得知，计息期数越多(即计息周期越短)，则年名义利率和有效利\n率的差别越大。\n1.3\n资金等值计算及应用\n企业通过筹措资金、采购生产要素、组织生产、销售商品、收回资金等生产经营\n活动创造利润的过程，也是资金运动增值的过程。 资金的价值是随时间变化而变化的，\n是时间的函数，随时间的推移而增值，资金的增值部分就是原有资金的时间价值。 资金\n本身并不会增值，而是资金作为生产要素，通过生产运营活动新创造价值实现增值。 借\n贷资金或发行债券产生的利息是资金时间价值，资金所有者自行将资金投入生产经营增\n加的收益也是资金的时间价值。 因此，在工程经济中，应当考虑资金时间价值及其对各\n类经济活动的影响。\n1.3.1\n资金时间价值的影晌因素\n资金的时间价值来源于资金在生产运营中发挥作用带来的增值，产业政策、企业\n规模、劳动力素质、企业领导者管理水平、产品的市场竞争力等都是影响资金运用获利\n水平的因素，并进而影响资金时间价值大小。 从资金提供者角度，影响资金时间价值的\n因素有:\n(1)资金投入时机。 不同时机生产经营获利的可能性及水平高低不同，资金在不\n同时机使用的增值潜力不同，具有不同的时间价值。\n( 2 )资金投人时长。在单位时间的资金增值率一定的条件下，资金使用时间越长，\n则资金的时间价值越大;使用时间越短，则资金的时间价值越小。\n( 3 )投入资金数量。 在其他条件不变的情况下，投入运营的资金数量越多，资金\n的时间价值就越大;反之，资金的时间价值则越小。\n(4 )资金周转速度。在资金周转效率一定的情况下，资金周转越快，在一定的时\n间内等量资金的周转次数越多，资金的时间价值越大;反之，资金的时间价值越小。\n1.3.2\n资金等值计算\n由于资金具有时间价值，即使金额相同，因其发生在不同时间，则其价值就不相\n\n8 第才篇 工 程经济\n同。 反之，不同时点绝对数额不等的资金...',
+    memory: '要点：从表1.2-1 可进一步得知，计息期数越多(即计息周期越短)，则年名义利率和有效利 | 多选题，逐一验证各选项。',
+    explanation: '每年计息周期数大于1时，年名义利率小于年有效利率，故A选项错误；有效利率能够更加 准确地反映一年之内，各个计息周期之间的复利计息（选项B正确）；如果每年计息周期数等于1，则年 有效利率等于名义利率（选项E正确）；名义利率一定，计息周期越短，年有效利率与名义利率差异越 大，所以C错；名义利率为r，一年内计息m次，则计息周期利率为r/m，所以D错误。本题BE正确，所以选 择BE。'
+  },
+  {
+    type: 'single',
+    question: '某公司年初存入银行100万元，年名义利率4%，按季复利计息，第5年末该笔存款本利和约为（ ）万元。',
+    options: ["117.258", "121.665", "122.019", "126.973"],
+    answer: [2],
+    page: 'p.3-4',
+    knowledge: '己知年初资金数额为 P， 年名义利率为 r， 一年内计息 m 次，则计息周期利率为\ni = r/m， 根据复利计息计算公式， 一年的本利和为:\nF = P( 1 十 i Y" = P( 1 + - ) ( 1.2-3)\n、 m \'\n一年的利息 I为:\nI = F-P 二 P( 1 + -) -P = P( ( 1 十 ) - 1 I ( 1.2-4 )\n飞 m \' 飞 斤1 \'\n年有效利率计算公式为:\ni 二 二= (1 + 扩 l ( 1.2-5 )\n【例1.2-1】设年名义利率为 4.8%，分别计算计息周期为年、半年、季、月、日时\n的年有效利率。\n解:分别确定不同计息周期下每年的计息期数 m 和计息周期利率 1， 按照年有效利\n率计算公式计算，得到不同计息周期下年有效利率数值，见表1.2一1。',
+    memory: '重点：己知年初资金数额为 P， 年名义利率为 r， 一年内计息 m 次，则计息周期利率为',
+    explanation: 'ieff=（1+r/m）n-1=（1+4%/4）4-1=4.06%， F=P（1+i）n=100×（1+4.06%）5=122.019万元。'
+  },
+  {
+    type: 'single',
+    question: '某企业年初投资3000万元，10年内等额回收本利，若基准收益率为8%，则每年年末应回收的资金 是（ ）。',
+    options: ["300万元", "413万元", "447万元", "482万元"],
+    answer: [2],
+    page: 'p.3-15',
+    knowledge: '设期为 2年。 第 1 年实际发生工程成本 300万元，双方均能履行合同规定的义务，但在\n年末，建筑公司对该项工程的完工进度无法可靠估计。\n在这种情况下，该建筑业企业不能采用完工百分比法来确认收入，但由于 B 公司\n能够履行合同，估计当年发生的成本均能收回，所以该建筑业企业可将当年发生的工\n程成本金额同时确认为合同收入和合同费用，但当年不能确认合同毛利。 其会计处理\n如下:\n借:主营业务成本 3000000 歹巳\n贷:主营业务收入 3000000元\n( 2 )合同成本不能回收的，应在发生时立即确认为费用，不确认收入。\n【例 8.2-6】假定上例中该建筑业企业与 B 公司只办理工程价款结算 220 万元，\n由于 B 公司陷入财务危机而面临破产清算，导致其余款项可能难以收回。 在这种情\n况下，该建筑业企业只能将 220 万元确认为当年的收入( 300 万元应确认为当年的\n费用)。',
+    memory: '年金A：等间隔等额收付款。',
+    explanation: '本题年初投资3000万元，已知P求年金A： 3000=A×[（1+8%）10-1]/[8%×（1+8%）10]， 求得A=447万元。'
+  },
+  {
+    type: 'single',
+    question: '某施工企业欲借款500万元，借款期限2年，到期一次还本。现有甲、乙、丙、丁四家银行愿提供 贷款，年名义利率均为7%。其中，甲要求按月计息并支付利息，乙要求按季度计息并支付利息，丙要求 按半年计息并支付利息，丁要求按年计息并支付利息，若其他条件相同，则该企业应选择的银行是（ ）。',
+    options: ["丁", "丙", "乙", "甲"],
+    answer: [0],
+    page: 'p.3-4',
+    knowledge: '量(资金收付)。 其中有代表性的是等额支付系列现金流量，如图1.3-3 所示。\nA\nD\n。 2 3 4 5\n图 1.3-3 等额支付系列现金流量示意图\n图1.3-3 中，在 5 期时间序列的每期期末均发生现金流量A， A 称为年金，是发生\n在(或折算为)某一特定时间序列各计息期末(不包括第 1 期期初， 即 O 期)的等额资\n金系列的价值。',
+    memory: '重点：量(资金收付)。 其中有代表性的是等额支付系列现金流量，如图1.3-3 所示。',
+    explanation: '甲、乙、丙、丁分别在计息周期付了利息，所以甲、乙、丙、丁的实际利率是一致的。但 是从资金的时间价值角度考虑，根据资金投入和回收的特点。甲要求是按月付息，付出的这部分利息资 金已经不在施工企业手里，不能再为企业创造价值，乙、丙、丁之间通过比较得出，施工企业最晚付出 这部分利息的是丁银行，按年计息负效益最小。所以本题选择A。'
+  },
+  {
+    type: 'single',
+    question: '有四个借贷方案：甲方案年贷款利率为6.11%，每季度复利一次；乙方案年贷款利率为6%，每季 度复利一次；丙方案年贷款利率为6%，每月复利一次；丁方案年贷款利率为6%，每半年复利一次。则贷 款利率最小的方案是（ ）方案。',
+    options: ["甲", "乙", "丁", "丙"],
+    answer: [2],
+    page: 'p.3-4',
+    knowledge: '1.1.1 利息与利率\n1. 利息的含义\n在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所\n获资金数额的部分，称为利息，是债务人按照约定的利率、计息周期和付息方式支付给\n债权人的报酬，不包括因建立债权债务关系而由债务人支付的评估费、保险费等费用，\n也不包括债权人为实现债权而产生的诉讼费、保全费、执行费等费用。 债务人最初从债\n权人所获资金数额为本金。 用公式表示为:\nI=F-P ( 1.1-1)\n式中 I一一利息;\nF一一债务人支付给债权人的资金总额，即还本付息总额;\nP一一债务人最初从债权人所获资金数额，即本金。\n资金债权债务关系中，本金、利息及资金流动关系如图1.1-1 所示。\n\n2 第1 篇 工 程经济\n2. 利息的本质\n表象上看，利息是债务人偿还资金或兑付债券时支付的资金总额超过其借款或发\n行债券所获资金的数额。 从本质上看，利息是对资金供给方(债权人)放弃一定时期资\n金使用权的补偿，即对资金供给方(债权人)丧失该时期利用资金消费、生产或投资\n权利的补偿，是资金供给者的报酬(收益)，同时也是资金需求者使用资金的代价(成\n本)。 在债权债务关系中，资金需求者不仅要支付利息，到期还需要偿还本金，因此，\n利息最终只能来源于资金发挥运营职能而产生的增值。\n本金P 本金P\n本金P\n本金P+利息I\n3. 利息对经济活动的影响\n利息在市场经济运行中会影响有关主体的行为。\n(1)影响企业行为\n利息作为资金使用成本，本质来源于企业创造的利润，因此企业必须合理利用资\n金，减少资金占用，提高资金周转效率;同时，利息水平与企业生产经营利润水平比\n较，会直接影响企业资金筹措决策。\n( 2 )影响居民资产选择行为\n居民拥有的资金，可用于消费、储蓄或投资，利息收入的高低，是居民资金使用\n方式决策的重要依据，从而影响其资产使用行为。\n( 3 )影响政府行为\n由于利息对企业和居...',
+    memory: '要点：在资金债权债务关系中，债务人支付给债权人的资金总额超过其最初从债权人所',
+    explanation: '甲乙计息期相同，甲利率较高，首先排除甲；乙、丙、丁利率相同，丁的计息期最长，故 丁的有效利率最小。'
+  },
+  {
+    type: 'single',
+    question: '某企业第1年年初和第1年年末分别向银行借款30万元，年利率均为10%，复利计息，第3～6年年 初等额本息偿还全部借款。则每年年初应偿还金额为（ ）。',
+    options: ["19.87", "23.03", "27.87", "31.57"],
+    answer: [0],
+    page: 'p.3-4',
+    knowledge: '3. 单利和复利计息比较\n【例1.1-2】某项借款金额为 1000万元，年利率 4.8%，期限 5 年，借款期末一次偿\n还本息。 分别采用单利计息和复利计息计算各年应计利息额，并比较两种方法各年利息\n额的差异。\n(1)单利计息\n单利计息计算过程见表1.1-1。\n表 1.1-1 单利计息计算表 单位:万元\n军份 年初本利和 当年应计利息 Ìf-末本利和 年末还款金额\n2 1048.0000 1000.0000 X 4.8% X丁00% = 48.0000 1096.0000 O\n3 1096.0000 1000.0000X4.8%X100% = 48.0000 才144.0000 O\n5 才才92.0000 1000.0000X4.8%X100% = 48.0000 1240.0000 1240.0000\n注:计算式中 "100%" 表示按全年计算利息。\n( 2 )复利计息\n复利计息计算过程见表1.1-2。',
+    memory: '现值P：未来资金折算到当前。 | 终值F：当前资金增长到未来。',
+    explanation: '将前两年的借款折算到第2年年末（第3年年初），则F=A×[（1+i）n- 1]/i=30×[（1+10%）2-1]/10% =63，此时的终值F看作为还款阶段的现值P，则 A=P×[i×（1+i）n]/[（1+i）n-1] =63×[10%×（1+10%）4]/[（1+10%）4-1 ]=19.87万元。'
+  },
+  {
+    type: 'single',
+    question: '关于方案经济效果评价方法的说法，正确的是（ ）。',
+    options: ["投资回收期和资产负债率分析属于不确定性分析方法", "融资前分析充分考虑了融资方案变化对方案财务净现值的影响", "对同一方案进行确定性评价后，无需再进行不确定性分析", "按评价方法的性质不同，经济效果评价可分为定量分析和定性分析"],
+    answer: [3],
+    page: 'p.16-17',
+    knowledge: '（教材原文暂未提取）',
+    memory: '（暂无记忆技巧）',
+    explanation: 'A选项错误，不确定性分析包括“盈亏平衡分析”和敏感性分析两种。C选项错误，对同一 个方案必须同时进行确定性评价和不确定性分析。D选项正确，按评价方法的性质不同，经济效果评价分 为定量分析和定性分析。'
+  },
+  {
+    type: 'multi',
+    question: '下列技术方案经济效果评价指标中，属于盈利能力分析的动态指标有（ ）。',
+    options: ["权益乘数", "财务内部收益率", "财务净现值", "速动比率", "利息备付率"],
+    answer: [1, 2],
+    page: 'p.16-17',
+    knowledge: '2.1.2 经济效果评价方法分类\n才.接经济效果评价结果的肯定程度分类\n根据经济效果评价结果的肯定程度不同，经济效果评价可分为确定性评价与不确\n定性评价。对同一个方案必须同时进行确定性评价和不确定性分析。经济效果评价所采\n用的数据大部分来自预测和估算，具有一定程度的不确定性，为分析不确定性因素变化\n对评价指标的影响，估计方案可能承担的风险应进行不确定性分析与经济风险分析，提\n出方案风险的预警、预报和相应的对策，为方案决策服务。\n一般进行经济效果评价中用到的财务内部收益率、财务净现值、投资回收期、投\n资收益率、资产负债率等分析，均属于确定性评价方法。\n不确定性分析主要包括盈亏平衡分析和敏感性分析，在本书第 3 章不确定性分析中\n详细介绍。\n2. 按经济效果评价方法的性质分类\n根据评价方法的性质不同，经济效果评价分为定量分析和定性分析。\n(1)定量分析\n定量分析是指对可度量因素的分析方法。 在经济效果评价中考虑的定量分析因素\n包括资产价值、资本成本、销售额、成本等一系列可以以货币表示的费用和收益。\n( 2 )定性分析\n定性分析是指对无法精确度量的重要因素实行估量分析的方法。\n3. 按评价方法是否考虑资金时间价值分类\n对于定量分析，根据其是否考虑资金时间价值又可分为静态分析和动态分析。\n静态分析是不考虑资金时间价值对项目现金流量的影响，而对不同时点的现金流\n量分别进行直接汇总来计算分析指标的方法。\n动态分析是在分析方案的经济效益时，将发生在不同时间的现金流量折算成同一\n时点的数值再进行计算分析指标的方法。\n4. 按评价是否考虑融资影晌分类\n按评价是否考虑融资，经济效果评价可分为融资前分析和融资后分析。一般宜先\n进行融资前分析，在融资前分析结论满足要求的情况下，初步设定融资方案，再进行融\n资后分析。 融资前分析应以动态分析(折现现金流量分析)为主、静态分析(非折现现\n金流量分析)为...',
+    memory: '要点：才.接经济效果评价结果的肯定程度分类 | 多选题，逐一验证各选项。',
+    explanation: '盈利能力动态分析指标：财务内部收益率和财务净现值，其余指标均为偿债能力分析指'
+  },
+  {
+    type: 'single',
+    question: '某技术方案现金流量如下表，设基准收益率为8%，则该技术方案的财务净现值为（ ）万元。',
+    options: ["1221.018", "1131.498", "1701.458Kimmy好帅", "2500.000 年年份份 11 22 33 44 55 现金流入 - - 5000 6000 7000 现金流出 2000 2500 3000 3500 4500"],
+    answer: [1],
+    page: 'p.21-23',
+    knowledge: '表示现金流人，下方的箭线表示现金流出。 一项资金收付是现金流入还是流出，取决于\n分析的视角，例如，企业从银行借入一笔资金并入账，从企业视角是现金流入， 从银行\n视角是现金流出;企业归还借款时，情况刚好相反。\n( 3 )箭线与时间轴的交点表示现金流量发生的时点(作用点)。 实际工作中，资金\n收付具有随机性，并不一定发生在某一时间单位的期初或者期末(如年末、月末等),\n但当期发生的资金收付计入当期期初或期末不会对时间价值计算产生显著影响，因此，\n现金流量图中，某一期发生的现金流汇总在该期某一时点(如期初、 期末、 期中等)\n标注。\n(4 )箭线长短相对表示现金流量的大小。 由于分析对象多项资金收付差额可能较\n大，难以在现金流量图中严格按比例绘制其长度，在现金流量图中，只要箭线长短能\n相对体现各时点现金流量数值的差异即可，如图1.3-1 中 ， AJ 的数额应大于A2 的数额，',
+    memory: '要点：表示现金流人，下方的箭线表示现金流出。 一项资金收付是现金流入还是流出，取决于',
+    explanation: '先计算各年净现金流量 FNPV=-2000/（1+8%）-2500/（1+8%）2+2000/（1+8%）3+2500/（1+8%）4+2500/（1+8%）5 =1131.498万元。 年年份份 11 22 33 44 55 现金流入 - - 5000 6000 7000 现金流出 2000 2500 3000 3500 4500 净现金流量 -2000 -2500 2000 2500 2500'
+  },
+  {
+    type: 'single',
+    question: '某项目各年净现金流量如下表，设基准收益率为10%，则该项目的财务净现值和静态投资回收期分 别为（ ）。',
+    options: ["29.54万元，3.2年", "29.54万元，4.2年", "32.02万元，4.2年", "32.02万元，3.2年 年份 0 1 2 3 4 5 净现金流量（万元） -160 50 50 50 50 50"],
+    answer: [0],
+    page: 'p.20-21',
+    knowledge: '入和流出，计算净现金流量和累计盈余资金，判断方案是否有足够的净现金流量维持其\n正常运营，对于在经营期出现经营净现金流量不足的方案，应研究提出现金流接续方案。',
+    memory: '要点：入和流出，计算净现金流量和累计盈余资金，判断方案是否有足够的净现金流量维持其',
+    explanation: '静态投资回收期=160/50=3.2年，第1年至第5年的净现金流量都是50，所以可以直接用已知 A求P，求得第0年的现值P。 P=A×[（1+i）n-1]/[i×（1+i）n] =50×[（1+10%）5-1]/[10%×（1+10%）5]=189.54万元 189.54-160=29.54万元。所以本题选择A。'
+  },
+  {
+    type: 'single',
+    question: '现有甲和乙两个项目，静态投资回收期分别为4年和6年，该行业的基准投资回收期为5年，关于这 两个项目的静态投资回收期的说法，正确的是（ ）。',
+    options: ["甲项目的静态投资回收期只考虑了前4年的投资效果", "乙项目考虑全寿命周期各年的投资效果确定静态投资回收期为6年", "甲项目投资回收期小于基准投资回收期，据此可以准确判断甲项目可行", "乙项目的资本周转速度比甲项目更快"],
+    answer: [0],
+    page: 'p.20-21',
+    knowledge: '2.1.1 经济效果评价的分类和内容\n经济效果评价是指采用科学的分析方法，对拟建项目计算期内的各种方案的财务\n可行性和经济合理性进行科学的分析和论证，做出全面评价，为项目的投资、建设提供\n经济方面的决策依据。 这里的方案是广义的，既可以是一个项目的建设方案，也可以是\n可行性研究中的技术方案、 设备方案、工程方案等，还可以是建设项目的工程设计方\n案、施工阶段的各种技术措施和方案，如施工工艺方案、安全防护措施、环境保护措\n施，以及项目运营阶段的生产方案、设备更新方案、技术改造方案、节能方案等。\n1. 经济效果评价的分类\n经济效果评价的内容及侧重点应根据方案的性质、目标、投资者、 财务主体以及\n方案对经济与社会的影响程度等具体情况确定，一般包括财务评价(也称财务分析)和\n经济分析两个方面。\n财务评价是在国家现行财税制度和价格体系下，从拟建项目的角度出发，计算项\n目范围内的财务效益和费用，分析项目的盈利能力和偿债能力，评价项目在财务上的可\n行性。 对于经营性的方案，财务分析可通过编制财务分析报表，计算财务指标，分析项\n目的盈利能力、偿债能力和财务生存能力 判断财务可接受性，明确项目对财务主体及\n投资者的价值贡献，为项目决策提供依据。 对于非经营性项目，财务分析应主要分析财\n务生存能力。\n经济分析是在合理配置资源的前提下，从国家经济整体利益的角度出发，计算拟建\n项目对国民经济的贡献，分析项目的经济效率、效果和对社会的影响，评价项目在宏观经\n济上的合理性。 结合一级建造师执业的范围和特点，本节主要介绍方案财务评价的内容。\n2. 财务评价的内容\n方案财务评价的内容主要侧重于盈利能力、偿债能力以及财务可持续能力三方面\n的评价分析。\n才)盈利能力分析\n方案盈利能力分析重点是现金流分析，通过相关财务报表，计算方案的财务内部\n收益率、 财务净现值等指标，判断方案盈利能力大小。 财务收入是构成方案...',
+    memory: '要点：经济效果评价是指采用科学的分析方法，对拟建项目计算期内的各种方案的财务',
+    explanation: 'B错误，静态投资回收期只考虑投资回收之前的效果，不能反映投资回收之后的情况，故无 法准确衡量技术方案在整个计算期（寿命周期）内的经济效果。C错误，静态投资回收期只能作为技术方 案选择、评价技术方案的辅助评价指标，或与其他评价指标结合应用。D错误，投资回收期越短，表明资 本周转速度越快。所以本题选择A。'
+  },
+  {
+    type: 'single',
+    question: '某投资方案建设期为1年，第一年年初投资8000万元，第二年年初开始盈利，运营期为4年，运营 期每年年末净收益为3000万元，净残值为零。若基准率为10%，则该投资方案的财务净现值和静态投资回 收期分别为（ ）。',
+    options: ["1510万元和3.67年", "1510万元和2.67年", "645万元和2.67年", "645万元和3.67年"],
+    answer: [3],
+    page: 'p.21-23',
+    knowledge: '以用于分析和解决建设工程从决策、设计到施工及运营阶段不同类型方案的技术经济问\n题，如投资方案比选，设计方案优化，确定施工组织方案、 施工进度安排，设备和材料\n方案的选择，设备更新时机分析等;科学运用工程经济学的理论和方法研究工程建设中\n的实际问题，有助于提高工程建设的效益。\n[',
+    memory: '重点：以用于分析和解决建设工程从决策、设计到施工及运营阶段不同类型方案的技术经济问',
+    explanation: '该方案的FNPV＝-8000＋3000（P/A，10%，4）×（P/F，10%，1）＝- 8000+3000×[（1+10%）4-1]/[10%×（1+10%）4]×0.909=645（万元）。 同时，根据静态投资回收期的计算公式，则有3000×3-8000＝1000（大于零），由于运营期的1年， 进而算出静态投资回收期为3.67年。所以本题选择D。'
+  },
+  {
+    type: 'single',
+    question: '某具有常规现金流量的技术方案，经计算FNPV（17%）＝230，FNPV（18%）＝-78，则该技术方案 的财务内部收益率为（ ）。',
+    options: ["17.25%", "17.50%", "17.75%", "17.90%"],
+    answer: [2],
+    page: 'p.23-24',
+    knowledge: '财务净现值 (FNPV) 是指按设定的折现率(一般采用财务基准收益率iJ计算的方\n案计算期间内各年的净现金流量都折现到方案开始实施时(即计算期期初)的现值之和，\n是直接用货币单位表示的绝对指标，是反映方案在计算期内的盈利能力的动态指标。\n2. 计算\n才)折现率的设定\n折现率是经济效果评价中的重要参数，可以从两个角度考虑设定折现率:一是从\n具体方案投资决策的角度，设定折现率应反映投资者对资金时间价值的估计，作为方案\n决策的判据;二是从投资者投资计划整体优化的角度，设定折现率应有助于选择投资方\n向，做出使全部投资净收益最大化的投资决策。\n2 ) 财务基准收益率的确定\n财务基准收益率也称基准折现率，是企业或行业投资者以动态的观点所确定的、\n可接受的方案的收益水平。 其在本质上体现了投资决策者对方案资金时间价值的判断和\n对方案风险程度的估计，是投资资金应当获得的最低盈利率水平，它是评价和判断方案\n在财务上是否可行和进行方案比选的主要依据。 因此财务基准收益率确定得合理与否，\n对方案经济效果的评价结论有直接的影响，定得过高或过低都会导致投资决策的失误。\n所以财务基准收益率是一个重要的经济参数，而且根据不同角度编制的现金流量表，计\n算所需的财务基准收益率应有所不同。\n对于产出物由政府定价的方案，其财务基准收益率应根据政府政策导向确定;在\n政府政策导向的基础上，确定各行业的财务基准收益率。\n对于产出物由市场定价的方案，其财务基准收益率根据资金成本和收益由投资者\n自行测定，一般应考虑一定时期内国家和行业发展战略、发展规划、产业政策、资源供\n给、市场需求、自身的发展战略、经营策略、方案的特点与风险、资金成本、机会成本\n\n22 第才篇工程经济\n等情况综合测定。 一般投资者自行测定的基准收益率应不低于单位资金成本和单位投资\n的机会成本，同时应考虑投资风险和通货膨胀率。 在中国境外投资方案的财务基...',
+    memory: '要点：财务净现值 (FNPV) 是指按设定的折现率(一般采用财务基准收益率iJ计算的方',
+    explanation: '设该财务内部收益率为x。（x-17%）/（18%-x）=230/78解得，x＝17.75%。'
+  },
+  {
+    type: 'multi',
+    question: '某技术方案净现金流量和财务净现值如下表，根据表中数据，关于该方案评价的说法，正确的是 （ ）。',
+    options: ["累计净现金流量小于零", "财务内部收益率可能小于8%", "静态投资回收期大于6年", "项目在经济上可行 年份 1 2 3 4 5 6 7 净现金流量（万元） -420 -470 200 250 250 250 250 财务净现值（折现率8%） 24.276万元"],
+    answer: [3, 3, 0],
+    page: 'p.21-23',
+    knowledge: '入和流出，计算净现金流量和累计盈余资金，判断方案是否有足够的净现金流量维持其\n正常运营，对于在经营期出现经营净现金流量不足的方案，应研究提出现金流接续方案。',
+    memory: '要点：入和流出，计算净现金流量和累计盈余资金，判断方案是否有足够的净现金流量维持其 | 多选题，逐一验证各选项。',
+    explanation: '累计净现金流量310万元，故A错误；折现率8%时净现值为24.276万元，则净现值=0时的财 务内部收益率一定大于8%，故B错误；静态投资回收期=5+190/250=5.76年，故C错误；财务净现值大于 0，所以本项目可行，故D正确。本题选D。'
+  },
+  {
+    type: 'multi',
+    question: '某常规技术方案当折现率为10%时，财务净现值为-360万元：当折现率为8%时，财务净现值为30万 元，则关于该方案经济效果评价的说法，正确的有（ ）。',
+    options: ["内部收益率在8%～9%之间", "当行业基准收益率为8%时，方案可行", "当行业基准收益率为9%时，方案不可行", "当折现率为9%时，财务净现值一定大于0", "当行业基准收益率为10%时，内部收益率小于行业基准收益率"],
+    answer: [0, 1, 2, 4],
+    page: 'p.16-17',
+    knowledge: '资 A 方案可行。\n第四步，将 A 方案作为初始方案， B 方案可以看作是在 A 方案基础上的增量投资\n方案 "B， A" 的现金流量，表示为表 2.3-4。\n表 2.3-4 增量投资方案 "8， A" 的现金流量 单位:万元\n增量投资方案 增量初始投资 各年增量J争现金流量\nB, A 4000-3000 = 1000 1000-900 = 100\n第五步:计算增量财务净现值指标:\nð.FNPV日，，A = - 1000 + 100 X (P / A, 9%, 10) 二 -358.23 万元< 0，所以 A 方案\n比 B 方案更优。\n第六步:将 B 方案作为初始方案， c 方案可以看作是在 B 方案基础上的增量投资\n方案 "c， B" 的现金流量，表示为表 2.3-5。\n表2.3-5 t曾量投资方案 "c， 8" 的现金流量 单位:万元\n增量投资方案 增量初始投资 各年增量净现金流量\nC, B 5000-4000 =1000 100-1000 =100\n第七步:计算增量财务净现值指标:\nð.FNPVC ,B = -1000 + 100X (P/A, 9%, 10) = -358.23 万元< 0,\nð.FNPVc , o = -5000 + 1100X (P/A , 9%, 10) = 2059.47 万元> 0,\n所以，投资方案 B 比投资方案 C 更优，且投资方案 C 是可行的。',
+    memory: '现值P：未来资金折算到当前。 | IRR：使NPV=0的折现率。 | 多选题，逐一验证各选项。',
+    explanation: '当折现率为8%，财务净现值为30万元，为正。当折现率为10%，财务净现值为-360万元，为 负。故财务内部收益率在8%-10%之间。又因30远小于360，故财务内部收益率更接近于8%，一定在8%-9% 之间。故行业基准收益率为8%时，方案可行；为9%时不可行。同理，折现率为9%，财务净现值一定小于 0。同时，行业基准收益率为10%，内部收益率小于行业基准收益率。'
+  },
+  {
+    type: 'single',
+    question: '关于基准收益率测定的说法正确的是（ ）。',
+    options: ["基准收益率最低限度不应小于资金成本", "政府投资项目基准收益率的测定可以不考虑投资的机会成本", "当资金供应充足时，基准收益率的测定可不考虑投资风险因素", "基准收益率的测定不应考虑通货膨胀因素"],
+    answer: [0],
+    page: 'p.22',
+    knowledge: '（教材原文暂未提取）',
+    memory: '（暂无记忆技巧）',
+    explanation: '本题考核基准收益率的测定。技术方案实施后所获利润额必须能够补偿资金成本，然后才 能有利可图，因此基准收益率最低限度不应小于资金成本。BCD均需考虑，故本题选择A选项。'
+  },
+  {
+    type: 'single',
+    question: '按照结果的肯定程度分类，经济效果评价方法分为（ ）。',
+    options: ["确定性评价、不确定性评价", "定量分析、定性分析", "静态分析、动态分析", "融资前分析、融资后分析"],
+    answer: [0],
+    page: 'p.16-17',
+    knowledge: '了进行确定性评价外，还应着重分析这些外部条件发生变化时对方案经济效果的影响程\n度，以考察方案对各种外部条件变化的承受能力。 本章主要介绍不确定性分析方法中的\n盈亏平衡分析和敏感性分析。\n3.1\n盈亏平衡分析',
+    memory: '要点：了进行确定性评价外，还应着重分析这些外部条件发生变化时对方案经济效果的影响程',
+    explanation: '按结果的肯定程度分类，经济效果评价方法分为：①确定性评价；②不确定性评价。对同 一个方案必须同时进行确定性评价和不确定性分析。'
+  },
+  {
+    type: 'single',
+    question: '计算期不同的互斥方案的比选方法中，表述错误的是（ ）。',
+    options: ["最小公倍数法，又称方案重复法，以备选方案计算期最小公倍数作为各方案共同计算期", "年值法是通过计算各备选方案净现金流量的净现值 （FNPV） 并进行比较的方法，FNPV≥0，且 FNPV最大者为最优方案", "研究期法是通过研究分析，直接选取一个适当的计算期作为各个方案共同的计算期，计算各个方 案在该计算期内的财务净现值，以财务净现值较大的为优", "计算期不同的互斥方案的比选，需要对各备选方案的计算期和计算公式进行适当的处理，使各方 案在相同的条件下进行比较"],
+    answer: [1],
+    page: 'p.25-29',
+    knowledge: '590.33 万元\n>\n因为 ACA ACB， 所以 B 为最优方案。\n(2 )计算期不同的互斥方案的比选\n计算期不同的互斥方案的比选，需要对各备选方案的计算期和计算公式进行适当\n的处理，使各方案在相同的条件下进行比较。\n满足时间可比条件，通常的处理方法包括年值法、最小公倍数法和研究期法等。\n其中:年值法是通过计算各备选方案净现金流量的等额年值 (AW) 并进行比较的方法，\n以 AW 二三 0，且AW最大者为最优方案;最小公倍数法，又称方案重复法，是以备选方\n案计算期最小公倍数作为各方案的共同计算期，假设各个方案均在这样一个共同的计算\n期内重复进行，对各方案计算期内各年的净现金流量进行重复计算，直至与共同的计算\n期相等，以财务净现值较大的方案为优;研究期法是通过研究分析，直接选取一个适当\n的计算期作为各个方案共同的计算期，计算各个方案在该计算期内的财务净现值，以财\n务净现值较大的为优。 在实际应用中，为方便起见，往往直接选取诸方案中最短的计算\n期作为各方案的共同计算期，所以研究期法也可称为最小计算期法。\n2) 增量指标分析法\n增量指标分析法是互斥方案比选最常用的方法。 "增量"指的是投资额较大的方案\n相对投资额较小的方案的增量投资。 例 2.3-1 中， B方案的 4000万元投资可以看作是在\nA 方案 3000 万元投资的基础上叠加了 1000万元的增量投资，即 4000 = 3000 + 1000,\n对应这 1000 万元增量投资的增量现金流量所计算的财务净现值就是增量投资财务净现\n值。常用的增量指标有增量财务净现值、增量投资财务内部收益率、增量静态投资回收\n期等。\n(1)基本计算步骤\n采用增量指标分析法的基本计算步骤为:①将方案按照投资额从小到大的顺序排\n列;②确定基础方案，即满足指标评判准则要求的投资额较小的方案，也称临时最优\n方案，作为整个方案序列计算的基础;③计...',
+    memory: '选B，注意："年值法是通过计算各备选方案净现金流量的净现值 （FNPV） " | 要点：因为 ACA ACB， 所以 B 为最优方案。',
+    explanation: '年值法是通过计算各备选方案净现金流量的等额年值 （AW） 并进行比较的方法，AW≥0， 且AW最大者为最优方案；故B选项表述错误。'
+  },
+  {
+    type: 'multi',
+    question: '下列条件中，属于线性盈亏平衡分析模型假设条件的有（ ）。',
+    options: ["产销量和单位可变成本保持不变", "生产量等于销售量", "生产多种产品的，可以换算为单一产品计算", "产量超过一定规模时，固定成本线性增加", "产销量和销售单价不变"],
+    answer: [1, 2],
+    page: 'p.31-33',
+    knowledge: '3.2.1 敏感性分析的概念和分类\n敏感性分析是用以考察方案涉及的各种不确定因素对方案经济效果评价指标的影',
+    memory: '要点：敏感性分析是用以考察方案涉及的各种不确定因素对方案经济效果评价指标的影 | 多选题，逐一验证各选项。',
+    explanation: '为简化数学模型，对线性盈亏平衡分析做了如下假设：①生产量等于销售量；②产销量变 化，单位可变成本不变；③产销量变化，销售单价不变；④只生产单一产品，或者生产多种产品，但可 以换算为单一产品计算。'
+  },
+  {
+    type: 'single',
+    question: '为了进行盈亏平衡分析，需要将技术方案的运行成本划分为（ ）。',
+    options: ["历史成本和现时成本", "过去成本和现在成本", "预算成本和实际成本", "固定成本和可变成本"],
+    answer: [3],
+    page: 'p.31-33',
+    knowledge: '3.2.1 敏感性分析的概念和分类\n敏感性分析是用以考察方案涉及的各种不确定因素对方案经济效果评价指标的影',
+    memory: '要点：敏感性分析是用以考察方案涉及的各种不确定因素对方案经济效果评价指标的影',
+    explanation: '根据成本费用与产量（或工程量）的关系可以将技术方案总成本费用分解为可变成本、固 定成本和半可变（或半固定）成本。所以本题选择D。'
+  },
+  {
+    type: 'single',
+    question: '某方案设计生产能力500万吨每年，预计生产该产品年固定成本300000万元，单位产品售价1500 元/吨，单位产品可变成本600元/吨，单位产品税金及附加15元/吨，以上成本及售价均不考虑增值税， 该方案盈亏平衡点产量为（ ）万吨。',
+    options: ["339", "144", "500", "300"],
+    answer: [0],
+    page: 'p.31-33',
+    knowledge: 'P = -.\' + C" + T" = .. + 900 + 100 = 1600元/吨\n。 1000\n因此，该方案以产品售价表示的盈亏平衡点是 1600 元 / 吨。 当实际产品售价大于\n1600元 / 吨时，该方案盈利;小于 1600 元 / 吨时面临亏损。\n④该方案达到设计生产能力时的年利润:\n1000 X ( 2000 - 900一100) - 600000 = 400000万元\n4. 优缺点\n盈亏平衡分析是对方案进行不确定性分析的第一步工作。 其优点是计算简便，可\n直接对方案最关键的盈利性问题进行初步分析，还可预先估计方案对市场需求变化的适\n应能力，有助于了解方案可承受风险的程度，也可以检测方案规模(如设计生产能力\n等)确定得是否经济合理。 缺点是不能揭示产生方案风险的根源。\n3.2\n敏感性分析\n在方案经济效果评价中，各种不确定因素的变化对评价指标的影响程度是不相同\n的。 有些因素可能仅发生较小幅度的变化就能引起经济效果评价指标发生大的变动;而\n另一些因素即使发生了较大幅度的变化，对经济效果评价指标的影响也不是很大。 我们\n将前一类因素称为敏感因素，后一类因素称为非敏感因素。 敏感性分析的目的就是在诸\n多不确定因素中找到敏感因素，有利于方案的决策。',
+    memory: '重点：P = -.\' + C" + T" = .. + 900 + 100 = 1600元/吨',
+    explanation: '盈亏平衡时，收入=成本，设盈亏平衡时，产量设为X， 则1500X-15X=300000+600X，此时X=339万吨。'
+  },
+  {
+    type: 'single',
+    question: '某技术方案设计年产量为12万吨，已知单位产品的销售价格为700元，单位产品税金为165元，单 位可变成本为250元，年固定成本为1500万元，则以价格表示的盈亏平衡点是（ ）元/吨。',
+    options: ["540", "510", "375", "290"],
+    answer: [0],
+    page: 'p.31-33',
+    knowledge: 'P = -.\' + C" + T" = .. + 900 + 100 = 1600元/吨\n。 1000\n因此，该方案以产品售价表示的盈亏平衡点是 1600 元 / 吨。 当实际产品售价大于\n1600元 / 吨时，该方案盈利;小于 1600 元 / 吨时面临亏损。\n④该方案达到设计生产能力时的年利润:\n1000 X ( 2000 - 900一100) - 600000 = 400000万元\n4. 优缺点\n盈亏平衡分析是对方案进行不确定性分析的第一步工作。 其优点是计算简便，可\n直接对方案最关键的盈利性问题进行初步分析，还可预先估计方案对市场需求变化的适\n应能力，有助于了解方案可承受风险的程度，也可以检测方案规模(如设计生产能力\n等)确定得是否经济合理。 缺点是不能揭示产生方案风险的根源。\n3.2\n敏感性分析\n在方案经济效果评价中，各种不确定因素的变化对评价指标的影响程度是不相同\n的。 有些因素可能仅发生较小幅度的变化就能引起经济效果评价指标发生大的变动;而\n另一些因素即使发生了较大幅度的变化，对经济效果评价指标的影响也不是很大。 我们\n将前一类因素称为敏感因素，后一类因素称为非敏感因素。 敏感性分析的目的就是在诸\n多不确定因素中找到敏感因素，有利于方案的决策。',
+    memory: '重点：P = -.\' + C" + T" = .. + 900 + 100 = 1600元/吨',
+    explanation: '当盈亏平衡时，销售收入=总成本，设价格为x，12x-165·12=1500+250·12，x=540元/ 吨。'
+  },
+  {
+    type: 'single',
+    question: '某技术方案年设计生产能力为10万台，年固定成本为1200万元。满负荷生产时，产品年销售收入 为9000万元，单台产品可变成本为560元，以上均为不含增值税价格，单台产品税金及附加为12元，则该 方案以生产能力利用率表示的盈亏平衡点是（ ）。',
+    options: ["13.33%", "14.24%", "35.29%", "36.59%"],
+    answer: [3],
+    page: 'p.31-33',
+    knowledge: '2.1.1 经济效果评价的分类和内容\n经济效果评价是指采用科学的分析方法，对拟建项目计算期内的各种方案的财务\n可行性和经济合理性进行科学的分析和论证，做出全面评价，为项目的投资、建设提供\n经济方面的决策依据。 这里的方案是广义的，既可以是一个项目的建设方案，也可以是\n可行性研究中的技术方案、 设备方案、工程方案等，还可以是建设项目的工程设计方\n案、施工阶段的各种技术措施和方案，如施工工艺方案、安全防护措施、环境保护措\n施，以及项目运营阶段的生产方案、设备更新方案、技术改造方案、节能方案等。\n1. 经济效果评价的分类\n经济效果评价的内容及侧重点应根据方案的性质、目标、投资者、 财务主体以及\n方案对经济与社会的影响程度等具体情况确定，一般包括财务评价(也称财务分析)和\n经济分析两个方面。\n财务评价是在国家现行财税制度和价格体系下，从拟建项目的角度出发，计算项\n目范围内的财务效益和费用，分析项目的盈利能力和偿债能力，评价项目在财务上的可\n行性。 对于经营性的方案，财务分析可通过编制财务分析报表，计算财务指标，分析项\n目的盈利能力、偿债能力和财务生存能力 判断财务可接受性，明确项目对财务主体及\n投资者的价值贡献，为项目决策提供依据。 对于非经营性项目，财务分析应主要分析财\n务生存能力。\n经济分析是在合理配置资源的前提下，从国家经济整体利益的角度出发，计算拟建\n项目对国民经济的贡献，分析项目的经济效率、效果和对社会的影响，评价项目在宏观经\n济上的合理性。 结合一级建造师执业的范围和特点，本节主要介绍方案财务评价的内容。\n2. 财务评价的内容\n方案财务评价的内容主要侧重于盈利能力、偿债能力以及财务可持续能力三方面\n的评价分析。\n才)盈利能力分析\n方案盈利能力分析重点是现金流分析，通过相关财务报表，计算方案的财务内部\n收益率、 财务净现值等指标，判断方案盈利能力大小。 财务收入是构成方案...',
+    memory: '重点：经济效果评价是指采用科学的分析方法，对拟建项目计算期内的各种方案的财务',
+    explanation: '⚠️ 题库答案C=35.29%错误。P=9000/10=900元/台(不是912)，BEP=12000000/(900-560-12)=36585台，利用率=36.59%，正确答案D\n9000=P×10-12×10，求得P=912元/台；设盈亏平衡点产量为x万台，1200+560x=（912- 12）x，求得x=3.529万台，生产能力利用率表示=3.529÷10×100%=35.29%。'
+  },
+  {
+    type: 'single',
+    question: '关于方案的敏感度系数的说法，正确的是（ ）。',
+    options: ["敏感度系数的绝对值越大，表示分析指标对该不确定因素的敏感度越小", "敏感度系数可以直接表示不确定因素变化后分析指标的值", "敏感度系数的计算结果与不确定因素、变化率、取值大小无关", "敏感度系数大于0，表示分析指标与不确定因素同方向变化"],
+    answer: [3],
+    page: 'p.30-37',
+    knowledge: '根据敏感性分析表中的数值可以绘制敏感性分析图，横轴为不确定因素变化率，\n纵轴为方案分析指标的值。 图中曲线可以明确表明方案分析指标变化受不确定因素变化\n的影响趋势，并由此求出临界点。 图 3.2-1 是典型的单因素敏感性分析图。 横轴为不确\n定因素的变化率，纵轴为分析指标一一财务内部收益率 FIRR 的值。 图中共有五条财务\n内部收益率随不确定因素的变化曲线，还有一条财务基准收益率线。 以销售价格为例，\n当销售价格提高时，财务内部收益率随之提高;而销售价格降低时，财务内部收益率随',
+    memory: '要点：根据敏感性分析表中的数值可以绘制敏感性分析图，横轴为不确定因素变化率，',
+    explanation: '临界点百分比的绝对值越小，其对应的因素就越敏感。A选项错误。 敏感度系数提供了各不确定因素变动率与分析指标变动率之间的比例，但不能直接显示变化后评价 指标的值。敏感度系数的计算结果与不确定因素、变化率、取值大小有关，C选项错误； S >0，分析指标与不确定因素同方向变化；S <0，表示分析指标与不确定因素反方向变化。|S | AF AF AF 越大，分析指标对于该不确定因素的敏感度越高，D选项正确。'
+  },
+  {
+    type: 'single',
+    question: '关于投资项目敏感性分析中临界点的说法，正确的是（ ）。',
+    options: ["临界点是不确定因素变化使项目由可行转为不可行的临界数值", "随着设定的投资项目基准收益率提高，临界点也会变高", "利用临界点判别敏感因素的方法是一种相对测定法", "通过敏感性分析图可以直接得到临界点的准确值"],
+    answer: [0],
+    page: 'p.33-36',
+    knowledge: '3.2.1 敏感性分析的概念和分类\n敏感性分析是用以考察方案涉及的各种不确定因素对方案经济效果评价指标的影',
+    memory: '要点：敏感性分析是用以考察方案涉及的各种不确定因素对方案经济效果评价指标的影',
+    explanation: '临界点是指技术方案允许不确定因素向不利方向变化的极限值，超过极限，技术方案的经 济效果指标将不可行；故A正确。随着设定的投资项目基准收益率提高，临界点会变低； 故B错误。利用 临界点判别敏感因素的方法是一种绝对测定法；故C错误。通过敏感性分析图可以直接得到临界点的“近 似值”。'
+  },
+  {
+    type: 'single',
+    question: '某技术方案进行单因素敏感性分析的结果是：产品售价下降10%时，内部收益率的变化率为55%； 原材料价格上涨10%时，内部收益率的变化率为39%；建设投资上涨10%时，内部收益率的变化率为50%； 人工工资上涨10%时，内部收益率的变化率为30%。则该技术方案的内部收益率对（ ）最敏感。',
+    options: ["人工工资", "产品售价", "原材料价格", "建设投资"],
+    answer: [1],
+    page: 'p.33-36',
+    knowledge: '3.1.2 线性盈亏平衡分析\n1. 前提条件\n在进行线性盈亏平衡分析时，为了简化计算，一般假设方案应符合以下三个条件:\n①产量等于销售量， 即当年生产的产品当年全部销售。\n②产量发生变化时，单位可变成本不变，即总成本费用是产量的线性函数。 根据\n成本费用与产量的关系可以将总成本费用分解为可变成本和固定成本两大类，通常可变\n成本是随方案产品产量的增减而呈正比例变化的成本，如原材料、燃料、动力费、包装\n费、计件工资、单位产品税金及附加(不包含增值税)等。 在产量发生变化时，假设单\n位产品的可变成本不发生变化。 固定成本是指在一定的产量范围内不受产品产量影响的\n成本，如固定工资及福利费(计件工资除外)、固定资产折旧费、修理费、无形资产及\n其他资产摊销费、长期借款利息支出等。\n③产量发生变化时，产品售价不变，即销售收入是销售量(产量)的线性函数。\n通常一个方案的生产销售活动不会明显地影响市场供求状况，假定其他市场条件不变，\n产品售价不会随该方案的销量变化而变化，可以看作一个常数，因此假定销售收入与销\n售量呈线性关系。\n\n第3章不确定性分析 3才\n2. 盈亏平衡点的表达形式\n盈亏平衡点 (BEP) 有多种表达方式，可以用产量、产品售价、单位可变成本和年\n总固定成本等绝对量表示，也可以用生产能力利用率等相对值表示。 常用的是以产量和\n生产能力利用率表示的盈亏平衡点，也有个别项目用产品售价表示的盈亏平衡点。\n3. 盈亏平衡点的计算和评价\n线性盈亏平衡点可以采用公式计算法。 为了便于分析，本部分盈亏平衡点的计算\n中用到的成本及售价等均不考虑增值税。\n( 1 )盈亏平衡点产销量 BEP( Q)\n由于盈亏平衡点是方案盈利与亏损的临界点，即销售收人(扣除税金及附加)等于\n产品总成本，用公式可表示为:\nPXQ = Cr 十 (C，\'u + TJXQ (3.1-1 )\n求解上式得出: 即(Q)=p-...',
+    memory: '要点：在进行线性盈亏平衡分析时，为了简化计算，一般假设方案应符合以下三个条件:',
+    explanation: '在单因素敏感性分析中，可以计算敏感度系数，并按照敏感度系数由大到小的顺序，选择 敏感因素。题干所列各个因素（产品售价、原材料价格、建设投资、人工工资）对内部收益率的敏感度 系数的绝对值分别为5.5，3.9，5和3。因此，最大的是产品售价。所以本题选择B。'
+  }
+];
+
+
+let currentIndex = 0;
+let score = 0;
+let revealed = false;
+let userAnswers = new Array(questions.length).fill(null);
+let feedbackList = [];
+const optLabels = 'ABCDEFGHIJ'.split('');
+
+function init() {
+  const jumpSel = document.getElementById('jumpSelect');
+  questions.forEach((_, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = `第 ${i + 1} 题`;
+    jumpSel.appendChild(opt);
+  });
+  jumpSel.addEventListener('change', () => { currentIndex = parseInt(jumpSel.value); renderQuestion(); });
+  document.getElementById('totalNum').textContent = questions.length;
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[currentIndex];
+  const card = document.getElementById('questionCard');
+  const finish = document.getElementById('finishCard');
+  card.style.display = '';
+  finish.classList.remove('show');
+
+  document.getElementById('qBadge').textContent = q.type === 'single' ? '单选题' : '多选题';
+  document.getElementById('qBadge').className = 'q-badge ' + (q.type === 'single' ? 'single' : 'multi');
+  document.getElementById('qNumber').textContent = `第 ${currentIndex + 1} 题（共 ${questions.length} 题）`;
+  document.getElementById('qText').textContent = q.question;
+  document.getElementById('qScoreText').textContent = q.type === 'single' ? '1分' : '2分';
+  document.getElementById('currentNum').textContent = currentIndex + 1;
+  document.getElementById('progressBar').style.width = ((currentIndex + 1) / questions.length * 100) + '%';
+  document.getElementById('jumpSelect').value = currentIndex;
+
+  const container = document.getElementById('optionsContainer');
+  container.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const div = document.createElement('div');
+    div.className = 'option';
+    div.innerHTML = `<div class="opt-label">${optLabels[i]}</div><div class="opt-text">${opt}</div><div class="opt-icon"></div>`;
+    div.addEventListener('click', () => toggleOption(i, div));
+    container.appendChild(div);
+  });
+
+  const exp = document.getElementById('explanation');
+  exp.classList.remove('show');
+  document.getElementById('confirmBtn').style.display = '';
+  document.getElementById('feedbackBtn').style.display = 'none';
+
+  if (userAnswers[currentIndex] !== null) {
+    revealed = true;
+    showResult(false);
+  } else {
+    revealed = false;
+    document.getElementById('confirmBtn').disabled = false;
+  }
+}
+
+function toggleOption(index, div) {
+  if (revealed) return;
+  const q = questions[currentIndex];
+  if (q.type === 'single') {
+    document.querySelectorAll('.option').forEach(el => el.classList.remove('selected'));
+    div.classList.add('selected');
+    userAnswers[currentIndex] = [index];
+  } else {
+    div.classList.toggle('selected');
+    const selected = [];
+    document.querySelectorAll('.option').forEach((el, i) => { if (el.classList.contains('selected')) selected.push(i); });
+    userAnswers[currentIndex] = selected.length > 0 ? selected : null;
+  }
+  document.getElementById('confirmBtn').disabled = !userAnswers[currentIndex] || userAnswers[currentIndex].length === 0;
+}
+
+function confirmAnswer() {
+  if (revealed) {
+    const allDone = userAnswers.every(a => a !== null);
+    if (allDone) {
+      showFinish();
+    } else {
+      nextQuestion();
+    }
+    return;
+  }
+  if (!userAnswers[currentIndex]) return;
+  revealed = true;
+  showResult(true);
+}
+
+function showResult(isConfirm) {
+  const q = questions[currentIndex];
+  const userAns = userAnswers[currentIndex].slice().sort();
+  const correctAns = q.answer.slice().sort();
+  const isCorrect = userAns.length === correctAns.length && userAns.every((v, i) => v === correctAns[i]);
+
+  if (isConfirm) {
+    if (isCorrect) {
+      score += q.type === 'single' ? 1 : 2;
+    } else if (q.type === 'multi' && userAns.length > 0) {
+      const wrongChoices = userAns.filter(a => !correctAns.includes(a));
+      if (wrongChoices.length === 0) {
+        const correctChosen = userAns.filter(a => correctAns.includes(a));
+        score += Math.round(correctChosen.length * 0.5 * 10) / 10;
+      }
+    }
+    document.getElementById('scoreDisplay').textContent = score;
+  }
+
+  document.querySelectorAll('.option').forEach((el, i) => {
+    el.classList.add('disabled');
+    if (correctAns.includes(i)) {
+      if (userAns.includes(i)) {
+        el.classList.add('correct');
+        el.querySelector('.opt-icon').textContent = '\u2713';
+      } else {
+        el.classList.add('reveal-correct');
+        el.querySelector('.opt-icon').textContent = '\u2713';
+      }
+    } else if (userAns.includes(i)) {
+      el.classList.add('wrong');
+      el.querySelector('.opt-icon').textContent = '\u2717';
+    }
+  });
+
+  const exp = document.getElementById('explanation');
+  if (isCorrect) {
+    const pts = q.type === 'single' ? 1 : 2;
+    document.getElementById('expAnswer').innerHTML = '<span style="color:#38a169">\u2713 \u56de\u7b54\u6b63\u786e\uff01+' + pts + '\u5206</span>';
+  } else {
+    let partialScore = 0;
+    if (q.type === 'multi' && userAns.length > 0) {
+      const wrongChoices = userAns.filter(a => !correctAns.includes(a));
+      if (wrongChoices.length === 0) {
+        const correctChosen = userAns.filter(a => correctAns.includes(a));
+        partialScore = Math.round(correctChosen.length * 0.5 * 10) / 10;
+      }
+    }
+    const extra = partialScore > 0 ? '\uff08\u90e8\u5206\u6b63\u786e +' + partialScore + '\u5206\uff09' : '';
+    document.getElementById('expAnswer').innerHTML = '<span style="color:#e53e3e">\u2717 \u56de\u7b54\u9519\u8bef' + extra + '\u3002\u6b63\u786e\u7b54\u6848\uff1a' + correctAns.map(a => optLabels[a]).join('') + '</span>';
+  }
+  document.getElementById('expKnowledge').innerHTML = '<div class="kp-title">\ud83d\udcd6 \u77e5\u8bc6\u70b9\uff08' + q.page + '\uff09</div>' + q.knowledge;
+  document.getElementById('expMemory').innerHTML = '<div class="mm-title">\ud83d\udca1 \u8bb0\u5fc6\u6280\u5de7</div>' + q.memory;
+  document.getElementById('expExplanation').innerHTML = '<div class="ee-title">\ud83d\udcdd \u9898\u5e93\u89e3\u6790</div>' + q.explanation;
+  exp.classList.add('show');
+  document.getElementById('confirmBtn').textContent = '\u4e0b\u4e00\u9898 \u25b6';
+  document.getElementById('confirmBtn').style.display = '';
+  document.getElementById('feedbackBtn').style.display = '';
+
+  if (isConfirm) {
+    const allDone = userAnswers.every(a => a !== null);
+    if (allDone) {
+      document.getElementById('confirmBtn').textContent = '\u67e5\u770b\u7ed3\u679c \ud83c\udf89';
+    }
+  }
+}
+
+function nextQuestion() {
+  if (currentIndex < questions.length - 1) {
+    currentIndex++;
+    renderQuestion();
+  }
+}
+
+function showFinish() {
+  document.getElementById('questionCard').style.display = 'none';
+  const fc = document.getElementById('finishCard');
+  fc.classList.add('show');
+  const total = questions.reduce((s, q) => s + (q.type === 'single' ? 1 : 2), 0);
+  const wrong = [];
+  questions.forEach((q, i) => {
+    if (userAnswers[i] === null) return;
+    const u = userAnswers[i].slice().sort();
+    const c = q.answer.slice().sort();
+    if (!(u.length === c.length && u.every((v, j) => v === c[j]))) wrong.push(i + 1);
+  });
+  document.getElementById('finalScore').textContent = score + ' / ' + total;
+  document.getElementById('finalDetail').textContent = '\u5171' + questions.length + '\u9898\uff0c\u7b54\u5bf9' + (questions.length - wrong.length) + '\u9898\uff0c\u7b54\u9519' + wrong.length + '\u9898';
+  document.getElementById('reviewBtn').style.display = wrong.length > 0 ? '' : 'none';
+}
+
+function resetQuiz() {
+  currentIndex = 0;
+  score = 0;
+  revealed = false;
+  userAnswers = new Array(questions.length).fill(null);
+  feedbackList = [];
+  document.getElementById('scoreDisplay').textContent = '0';
+  renderQuestion();
+}
+
+function openReview() {
+  const list = document.getElementById('reviewList');
+  list.innerHTML = '';
+  let hasWrong = false;
+  questions.forEach((q, i) => {
+    if (userAnswers[i] === null) return;
+    const u = userAnswers[i].slice().sort();
+    const c = q.answer.slice().sort();
+    if (!(u.length === c.length && u.every((v, j) => v === c[j]))) {
+      hasWrong = true;
+      const div = document.createElement('div');
+      div.className = 'review-item';
+      div.innerHTML = '<div class="ri-q">' + (i + 1) + '. ' + q.question + '</div>'
+        + '<div class="ri-row ri-user">\u4f60\u7684\u7b54\u6848\uff1a' + u.map(a => optLabels[a]).join('') + '</div>'
+        + '<div class="ri-row ri-correct">\u6b63\u786e\u7b54\u6848\uff1a' + c.map(a => optLabels[a]).join('') + '</div>'
+        + '<div class="ri-kp">\ud83d\udcd6 ' + q.knowledge.substring(0, 80) + '... (' + q.page + ')<br>\ud83d\udca1 ' + q.memory.substring(0, 80) + '...</div>';
+      div.style.cursor = 'pointer';
+      div.addEventListener('click', () => { closeReview(); currentIndex = i; renderQuestion(); });
+      list.appendChild(div);
+    }
+  });
+  if (!hasWrong) list.innerHTML = '<div class="review-empty">\ud83c\udf89 \u5168\u90e8\u6b63\u786e\uff0c\u6ca1\u6709\u9519\u9898\uff01</div>';
+  document.getElementById('reviewModal').classList.add('show');
+}
+function closeReview() { document.getElementById('reviewModal').classList.remove('show'); }
+
+function openFeedback() {
+  document.getElementById('feedbackText').value = '';
+  document.getElementById('feedbackModal').classList.add('show');
+}
+function closeFeedback() { document.getElementById('feedbackModal').classList.remove('show'); }
+function submitFeedback() {
+  const text = document.getElementById('feedbackText').value.trim();
+  if (!text) return;
+  feedbackList.push({ qIndex: currentIndex, question: questions[currentIndex].question, content: text });
+  closeFeedback();
+}
+
+function openFeedbackSummary() {
+  const list = document.getElementById('feedbackSummaryList');
+  list.innerHTML = '';
+  feedbackList.forEach(fb => {
+    const div = document.createElement('div');
+    div.className = 'fb-item';
+    div.innerHTML = '<div class="fb-q">\u7b2c' + (fb.qIndex + 1) + '\u9898\uff1a' + fb.question + '</div><div class="fb-content">' + fb.content + '</div>';
+    list.appendChild(div);
+  });
+  document.getElementById('feedbackSummaryModal').classList.add('show');
+}
+function closeFeedbackSummary() { document.getElementById('feedbackSummaryModal').classList.remove('show'); }
+
+init();
+
+</script>
+</body>
+</html>
