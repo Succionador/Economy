@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>工程经济 - 章节导航</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 50px;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .nav-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .nav-button {
+            display: block;
+            background: white;
+            border-radius: 15px;
+            padding: 25px 30px;
+            text-decoration: none;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 5px;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+        }
+
+        .nav-button:hover::before {
+            width: 100%;
+            opacity: 0.1;
+        }
+
+        .nav-button:hover {
+            transform: translateX(10px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.25);
+        }
+
+        .nav-button-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            z-index: 1;
+        }
+
+        .nav-button-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .chapter-number {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5em;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .nav-button-text {
+            flex: 1;
+        }
+
+        .nav-button-text h3 {
+            color: #333;
+            font-size: 1.3em;
+            margin-bottom: 5px;
+        }
+
+        .nav-button-text p {
+            color: #666;
+            font-size: 0.95em;
+        }
+
+        .nav-button-arrow {
+            color: #667eea;
+            font-size: 1.5em;
+            transition: transform 0.3s ease;
+        }
+
+        .nav-button:hover .nav-button-arrow {
+            transform: translateX(5px);
+        }
+
+        footer {
+            text-align: center;
+            color: white;
+            margin-top: 40px;
+            opacity: 0.8;
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 2em;
+            }
+
+            .nav-button {
+                padding: 20px;
+            }
+
+            .chapter-number {
+                width: 40px;
+                height: 40px;
+                font-size: 1.2em;
+            }
+
+            .nav-button-text h3 {
+                font-size: 1.1em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 工程经济</h1>
+            <p>一级建造师 - 建设工程经济</p>
+        </header>
+
+        <nav class="nav-grid">
+            <a href="https://succionador.github.io/Economy/JJMT01.html" class="nav-button">
+                <div class="nav-button-content">
+                    <div class="nav-button-left">
+                        <div class="chapter-number">1</div>
+                        <div class="nav-button-text">
+                            <h3>工程经济（上）</h3>
+                            <p>第1-3讲 · 35题</p>
+                        </div>
+                    </div>
+                    <div class="nav-button-arrow">→</div>
+                </div>
+            </a>
+
+            <a href="https://succionador.github.io/Economy/JJMT02.html" class="nav-button">
+                <div class="nav-button-content">
+                    <div class="nav-button-left">
+                        <div class="chapter-number">2</div>
+                        <div class="nav-button-text">
+                            <h3>工程经济（下）</h3>
+                            <p>第4-5讲 · 23题</p>
+                        </div>
+                    </div>
+                    <div class="nav-button-arrow">→</div>
+                </div>
+            </a>
+
+            <a href="https://succionador.github.io/Economy/JJMT03.html" class="nav-button">
+                <div class="nav-button-content">
+                    <div class="nav-button-left">
+                        <div class="chapter-number">3</div>
+                        <div class="nav-button-text">
+                            <h3>工程财务</h3>
+                            <p>第6-8讲 · 63题</p>
+                        </div>
+                    </div>
+                    <div class="nav-button-arrow">→</div>
+                </div>
+            </a>
+
+            <a href="https://succionador.github.io/Economy/JJMT04.html" class="nav-button">
+                <div class="nav-button-content">
+                    <div class="nav-button-left">
+                        <div class="chapter-number">4</div>
+                        <div class="nav-button-text">
+                            <h3>工程计价</h3>
+                            <p>第9-12讲 · 75题</p>
+                        </div>
+                    </div>
+                    <div class="nav-button-arrow">→</div>
+                </div>
+            </a>
+        </nav>
+
+        <footer>
+            <p>© 2026 Economy Project | 总计 196 题</p>
+        </footer>
+    </div>
+</body>
+</html>
